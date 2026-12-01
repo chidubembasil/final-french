@@ -11,9 +11,10 @@ import {
   Layers,
   ChevronRight,
   Archive,
+  Sparkles,
 } from "lucide-react";
 import { useState, useEffect, useMemo } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useLocation } from "react-router-dom";
 import JSZip from "jszip";
 import { saveAs } from "file-saver";
 import img2 from "../assets/img/african-american-girl-comparing-course-notes-with-data-from-library-collection.jpg";
@@ -237,24 +238,27 @@ const MOCK_WORKSHEETS: Worksheet[] = [
 const AUDIENCES = ["Children", "Adolescent", "Adult"] as const;
 const LEVELS = ["Beginner (A1)", "Elementary (A2)", "Intermediate (B1)", "Upper Intermediate (B2)"] as const;
 
-const AUDIENCE_META: Record<string, { icon: React.ReactNode; bg: string; desc: string; image: string }> = {
+const AUDIENCE_META: Record<string, { icon: React.ReactNode; desc: string; image: string; subtitleClass: string; dot: string }> = {
   Children: {
-    icon: <GraduationCap size={32} className="text-white" />,
-    bg: "from-[#002395] to-[#0035cc]",
+    icon: <GraduationCap size={28} className="text-white" />,
     desc: "Fun exercises for young learners",
-    image: img2
+    image: img2,
+    subtitleClass: "text-orange-300",
+    dot: "bg-orange-400",
   },
   Adolescent: {
-    icon: <Users size={32} className="text-white" />,
-    bg: "from-[#ED2939] to-[#b51f2b]",
+    icon: <Users size={28} className="text-white" />,
     desc: "Engaging content for teenagers",
-    image: img3
+    image: img3,
+    subtitleClass: "text-sky-300",
+    dot: "bg-blue-500",
   },
   Adult: {
-    icon: <BookOpen size={32} className="text-white" />,
-    bg: "from-slate-700 to-slate-900",
+    icon: <BookOpen size={28} className="text-white" />,
     desc: "Professional & academic content",
-    image: img4
+    image: img4,
+    subtitleClass: "text-amber-200",
+    dot: "bg-slate-400",
   },
 };
 
@@ -280,6 +284,72 @@ const LEVEL_META: Record<string, { badge: string; badgeText: string; desc: strin
     image: "https://images.unsplash.com/photo-1535515384173-d74166f26820?w=800&q=80"
   },
 };
+
+const HERO_IMAGE =
+  "https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?q=80&w=1600&auto=format";
+
+const PILL_BTN =
+  "inline-flex items-center gap-2 px-6 py-3 rounded-full font-semibold text-sm text-white bg-linear-to-r from-blue-600 to-red-600 hover:from-blue-500 hover:to-red-500 shadow-md shadow-blue-900/10 transition-all active:scale-95 disabled:opacity-50";
+
+function SectionHeader({
+  badge,
+  title,
+  accent,
+  description,
+}: {
+  badge: string;
+  title: string;
+  accent?: string;
+  description?: string;
+}) {
+  return (
+    <div className="text-center max-w-3xl mx-auto mb-10 md:mb-12">
+      <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-blue-50 text-blue-700 text-xs font-bold uppercase tracking-widest mb-5">
+        <Sparkles size={14} />
+        {badge}
+      </div>
+      <h2 className="text-4xl md:text-5xl font-serif font-bold text-slate-900 leading-tight">
+        {title} {accent && <span className="text-red-600">{accent}</span>}
+      </h2>
+      {description && (
+        <p className="mt-4 text-gray-600 text-lg leading-relaxed">{description}</p>
+      )}
+      <div className="mt-6 flex justify-center gap-2">
+        <span className="w-10 h-1 rounded-full bg-blue-700" />
+        <span className="w-10 h-1 rounded-full bg-gray-200" />
+        <span className="w-10 h-1 rounded-full bg-red-600" />
+      </div>
+    </div>
+  );
+}
+
+function LoadingSpinner({ label }: { label: string }) {
+  return (
+    <div className="flex flex-col items-center justify-center py-20 gap-4">
+      <div className="relative">
+        <div className="w-12 h-12 rounded-full border-2 border-slate-200" />
+        <div className="absolute inset-0 w-12 h-12 rounded-full border-2 border-transparent border-t-blue-600 border-r-red-500 animate-spin" />
+      </div>
+      <p className="text-slate-400 text-sm font-medium tracking-widest uppercase">{label}</p>
+    </div>
+  );
+}
+
+function BackButton({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="inline-flex items-center gap-3 text-slate-500 hover:text-blue-700 transition-all group mb-8"
+    >
+      <span className="w-10 h-10 rounded-full bg-white border border-slate-200 flex items-center justify-center group-hover:bg-slate-50 shadow-sm">
+        <ArrowLeft size={18} className="group-hover:-translate-x-0.5 transition-transform" />
+      </span>
+      <span className="text-sm font-semibold">{label}</span>
+    </button>
+  );
+}
+
 // ─── Normalizers (put here) ───────────────────────────────────────────────────
 const normalizeAudience = (s?: string) => {
   const v = (s || "").toLowerCase();
@@ -304,6 +374,7 @@ const getYoutubeThumbnail = (embedUrl: string): string => {
   return match ? `https://img.youtube.com/vi/${match[1]}/hqdefault.jpg` : "";
 };
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const formatFileSize = (_url: string): string => {
   // Real file sizes would come from the API; using a placeholder
   const sizes = ["208 Ko", "1 Mo", "625 Ko", "550 Ko", "282 Ko", "460 Ko"];
@@ -367,51 +438,56 @@ function WorksheetDetail({
   const lm = LEVEL_META[worksheet.level] || LEVEL_META["Beginner (A1)"];
 
   return (
-    <main className="pt-20 min-h-screen bg-[#f8f9fc]">
-      {/* Header band — France flag colors */}
-      <div className="w-full h-2 flex">
-        <div className="flex-1 bg-[#002395]" />
-        <div className="flex-1 bg-white border-y border-gray-200" />
-        <div className="flex-1 bg-[#ED2939]" />
+    <main className="bg-slate-50 min-h-screen">
+      <div className="sticky top-0 z-50 bg-white/90 backdrop-blur-xl border-b border-slate-200 shadow-sm">
+        <div className="max-w-5xl mx-auto px-6 py-4 flex justify-between items-center gap-4">
+          <button
+            type="button"
+            onClick={onBack}
+            className="inline-flex items-center gap-3 text-slate-500 hover:text-blue-700 transition-all group shrink-0"
+          >
+            <span className="w-10 h-10 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center group-hover:bg-slate-50">
+              <ArrowLeft size={18} className="group-hover:-translate-x-0.5 transition-transform" />
+            </span>
+            <span className="text-sm font-semibold hidden sm:inline">Back to worksheets</span>
+          </button>
+          {worksheet.pdfs.length > 1 && (
+            <button
+              type="button"
+              onClick={handleDownloadAll}
+              disabled={downloadingAll}
+              className={PILL_BTN}
+            >
+              {downloadingAll ? <Loader2 className="animate-spin" size={16} /> : <Archive size={16} />}
+              Download all
+            </button>
+          )}
+        </div>
       </div>
 
-      <div className="max-w-5xl mx-auto px-4 md:px-8 py-12">
-        {/* Back */}
-        <button
-          onClick={onBack}
-          className="flex items-center gap-3 text-slate-500 hover:text-slate-900 font-bold text-sm uppercase tracking-widest transition-colors group mb-10"
-        >
-          <div className="p-3 rounded-2xl bg-white border border-gray-200 shadow-sm group-hover:bg-gray-50">
-            <ArrowLeft size={18} />
-          </div>
-          Back to Worksheets
-        </button>
-
-        {/* Title block */}
-        <div className="flex flex-col md:flex-row gap-6 items-start mb-10">
-          <div className="flex-1">
-            <div className="flex flex-wrap gap-2 mb-4">
-              <span className={`text-xs font-black uppercase px-3 py-1.5 rounded-xl border ${lm.badge} ${lm.border}`}>
-                {lm.badgeText}
-              </span>
-              <span className="text-xs font-black uppercase px-3 py-1.5 rounded-xl border bg-slate-100 text-slate-600 border-slate-200">
-                {worksheet.audience}
-              </span>
-              <span className="text-xs font-black uppercase px-3 py-1.5 rounded-xl border bg-gray-100 text-gray-600 border-gray-200">
-                {/* {worksheet.skillType} */}
-              </span>
-            </div>
-            <h1 className="text-4xl md:text-5xl font-black text-slate-900 mb-4 leading-tight">{worksheet.title}</h1>
-            
-          </div>
+      <div className="max-w-5xl mx-auto px-6 py-10 md:py-14">
+        <div className="flex flex-wrap gap-2 mb-5">
+          <span className={`text-[10px] font-bold uppercase px-3 py-1.5 rounded-full border ${lm.badge} ${lm.border}`}>
+            {lm.badgeText}
+          </span>
+          <span className="text-[10px] font-bold uppercase px-3 py-1.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+            {worksheet.audience}
+          </span>
+          {worksheet.theme && (
+            <span className="text-[10px] font-bold uppercase px-3 py-1.5 rounded-full bg-blue-50 text-blue-700 border border-blue-100">
+              {worksheet.theme}
+            </span>
+          )}
         </div>
 
+        <h1 className="text-3xl sm:text-4xl md:text-5xl font-serif font-bold text-slate-900 mb-8 leading-tight">
+          {worksheet.title}
+        </h1>
+
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Left — Video + info */}
           <div className="lg:col-span-2 space-y-8">
-            {/* YouTube Video */}
             {worksheet.youtubeEmbedUrl && (
-              <div className="rounded-3xl overflow-hidden shadow-xl border border-gray-100 bg-black">
+              <div className="rounded-3xl overflow-hidden shadow-xl border border-slate-100 bg-black">
                 <div className="relative w-full" style={{ paddingBottom: "56.25%" }}>
                   <iframe
                     src={worksheet.youtubeEmbedUrl}
@@ -423,54 +499,29 @@ function WorksheetDetail({
                 </div>
               </div>
             )}
-            {worksheet.description &&(
-              <div className="bg-white rounded-3xl p-8 border border-gray-100 shadow-sm">
-                <p className="text-gray-500 text-lg leading-relaxed text-justify">{worksheet.description}</p>
+
+            {worksheet.description && (
+              <div className="bg-white rounded-2xl p-6 md:p-8 border border-slate-100 shadow-sm">
+                <p className="text-slate-600 text-lg leading-relaxed text-justify">{worksheet.description}</p>
               </div>
             )}
 
-            {/* Content if any */}
             {worksheet.content && (
-              <div className="bg-white rounded-3xl p-8 border border-gray-100 shadow-sm">
-                <h3 className="text-xl font-black text-slate-800 mb-4 uppercase tracking-wide">Content</h3>
-                
+              <div className="bg-white rounded-2xl p-6 md:p-8 border border-slate-100 shadow-sm">
+                <h3 className="text-lg font-serif font-bold text-slate-900 mb-4">Content</h3>
                 <div
-                  className="w-full h-auto
-                            prose prose-slate max-w-none
-                            text-gray-600 leading-relaxed
-                            whitespace-pre-wrap wrap-break-words
-                            prose-p:my-4
-                            prose-img:max-w-full prose-img:h-auto
-                            prose-table:overflow-x-auto
-                            prose-iframe:w-full"
+                  className="prose prose-slate max-w-none text-slate-600 leading-relaxed whitespace-pre-wrap wrap-break-words prose-p:my-4 prose-img:max-w-full prose-img:h-auto prose-table:overflow-x-auto prose-iframe:w-full"
                   dangerouslySetInnerHTML={{ __html: worksheet.content }}
                 />
               </div>
             )}
           </div>
 
-          {/* Right — PDFs */}
           <div className="space-y-4">
-            <div className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm">
-              <div className="flex items-center justify-between mb-6">
-                <h3 className="text-lg font-black text-slate-800 uppercase tracking-wide">
-                  Resources ({worksheet.pdfs.length})
-                </h3>
-                {worksheet.pdfs.length > 1 && (
-                  <button
-                    onClick={handleDownloadAll}
-                    disabled={downloadingAll}
-                    className="flex items-center gap-2 px-4 py-2 bg-[#002395] text-white rounded-xl text-xs font-black uppercase tracking-widest hover:bg-[#001a7a] transition-all disabled:opacity-50 shadow-md"
-                  >
-                    {downloadingAll ? (
-                      <Loader2 className="animate-spin" size={14} />
-                    ) : (
-                      <Archive size={14} />
-                    )}
-                    Download All
-                  </button>
-                )}
-              </div>
+            <div className="bg-white rounded-2xl p-6 border border-slate-100 shadow-lg shadow-slate-900/5">
+              <h3 className="text-lg font-serif font-bold text-slate-900 mb-6">
+                Resources ({worksheet.pdfs.length})
+              </h3>
 
               <div className="space-y-3">
                 {worksheet.pdfs.map((pdf) => {
@@ -478,19 +529,20 @@ function WorksheetDetail({
                   return (
                     <div
                       key={pdf.id}
-                      className="flex items-center gap-3 p-4 rounded-2xl bg-gray-50 border border-gray-100 hover:border-[#002395]/30 hover:bg-blue-50/30 transition-all group"
+                      className="flex items-center gap-3 p-4 rounded-2xl bg-slate-50 border border-slate-100 hover:border-blue-200 hover:bg-blue-50/30 transition-all group"
                     >
-                      <div className="w-10 h-10 bg-[#ED2939]/10 rounded-xl flex items-center justify-center shrink-0">
-                        <FileText size={18} className="text-[#ED2939]" />
+                      <div className="w-10 h-10 bg-red-50 rounded-2xl flex items-center justify-center shrink-0 border border-red-100">
+                        <FileText size={18} className="text-red-600" />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm font-bold text-slate-700 truncate">{pdf.title}</p>
-                        <p className="text-xs text-gray-400 font-medium">PDF · {fileSize}</p>
+                        <p className="text-sm font-semibold text-slate-700 truncate">{pdf.title}</p>
+                        <p className="text-xs text-slate-400">PDF · {fileSize}</p>
                       </div>
                       <button
+                        type="button"
                         onClick={() => handleDownloadSingle(pdf)}
                         disabled={downloadingId === pdf.id}
-                        className="p-2.5 bg-white rounded-xl border border-gray-200 text-[#002395] hover:bg-[#002395] hover:text-white transition-all shadow-sm shrink-0 disabled:opacity-50"
+                        className="w-10 h-10 rounded-full border border-slate-200 bg-white text-blue-700 hover:bg-blue-600 hover:text-white hover:border-blue-600 transition-all shadow-sm shrink-0 disabled:opacity-50 flex items-center justify-center"
                         aria-label={`Download ${pdf.title}`}
                       >
                         {downloadingId === pdf.id ? (
@@ -505,18 +557,16 @@ function WorksheetDetail({
               </div>
             </div>
 
-            {/* Meta info card */}
-            <div className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm space-y-3">
-              <h3 className="text-sm font-black text-slate-800 uppercase tracking-widest mb-4">Details</h3>
+            <div className="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm space-y-3">
+              <h3 className="text-sm font-serif font-bold text-slate-900 mb-4">Details</h3>
               {[
                 { label: "Level", value: worksheet.level },
                 { label: "Audience", value: worksheet.audience },
-                /* { label: "Skill", value: worksheet.skillType }, */
                 { label: "Theme", value: worksheet.theme },
               ].map(({ label, value }) => (
-                <div key={label} className="flex items-center justify-between py-2 border-b border-gray-50 last:border-0">
-                  <span className="text-xs font-bold text-gray-400 uppercase tracking-widest">{label}</span>
-                  <span className="text-xs font-black text-slate-700">{value}</span>
+                <div key={label} className="flex items-center justify-between py-2 border-b border-slate-100 last:border-0">
+                  <span className="text-xs font-semibold text-slate-400 uppercase tracking-wide">{label}</span>
+                  <span className="text-xs font-semibold text-slate-700">{value}</span>
                 </div>
               ))}
             </div>
@@ -530,6 +580,7 @@ function WorksheetDetail({
 // ─── Main Worksheet Page ───────────────────────────────────────────────────────
 function WorksheetPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { slug } = useParams<{ slug: string }>();
   const [worksheets, setWorksheets] = useState<Worksheet[]>([]);
   const [loading, setLoading] = useState(true);
@@ -553,6 +604,7 @@ function WorksheetPage() {
         const data = await res.json();
         const list = data.data || data;
         if (Array.isArray(list) && list.length > 0) {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
           const normalized = list.map((w: any) => ({
             ...w,
             audience: normalizeAudience(w.audience),
@@ -614,103 +666,130 @@ useEffect(() => {
 
   if (loading) {
     return (
-      <div className="h-screen flex items-center justify-center bg-white">
-        <Loader2 className="animate-spin text-[#002395]" size={40} />
-      </div>
+      <main className="bg-slate-50 min-h-screen">
+        <div className="home-hero relative w-full h-[50dvh] min-h-[320px] overflow-hidden bg-slate-950">
+          <img src={HERO_IMAGE} alt="" className="home-hero__image absolute inset-0 w-full h-full object-cover opacity-50" />
+          <div className="absolute inset-0 bg-linear-to-t from-slate-950 via-slate-950/60 to-transparent" />
+        </div>
+        <LoadingSpinner label="Loading worksheets" />
+      </main>
     );
   }
 
   return (
-    <main className="pt-20 min-h-screen bg-[#f8f9fc]">
+    <main className="bg-slate-50 scroll-smooth min-h-screen relative">
 
-      <div className="max-w-7xl mx-auto px-4 md:px-8 py-14">
-          {/* ── NEW PAGE HEADER ── */}
-        <div className="flex items-center justify-between mb-10">
-          <div className="flex items-center gap-4">
+      {/* Hero */}
+      <div className="home-hero relative w-full h-[70dvh] min-h-[480px] overflow-hidden bg-slate-950">
+        <img
+          src={HERO_IMAGE}
+          alt="Pedagogical worksheets"
+          className="home-hero__image absolute inset-0 w-full h-full object-cover"
+          loading="eager"
+        />
+        <div className="absolute inset-0 bg-linear-to-t from-slate-950 via-slate-950/50 to-slate-900/20 z-1" />
+        <div className="absolute inset-0 bg-linear-to-r from-slate-950/80 via-transparent to-transparent z-2" />
+
+        <div className="absolute inset-0 flex flex-col justify-end pb-16 md:pb-20 px-6 md:px-16 lg:px-24 z-10">
+          <div className="max-w-4xl">
             <button
-              onClick={() => navigate(-1)} // goes back, change to navigate('/resources') if you prefer
-              className="flex items-center gap-2 px-4 py-2.5 bg-white border border-gray-200 rounded-2xl text-slate-600 hover:text-slate-900 hover:bg-gray-50 font-bold text-sm uppercase tracking-widest transition-all shadow-sm"
+              type="button"
+              onClick={() => navigate("/resource")}
+              className="inline-flex items-center gap-2 mb-6 px-4 py-2 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-white/80 text-xs font-semibold tracking-widest uppercase hover:bg-white/15 transition-colors"
             >
-              <ArrowLeft size={18} />
-              Back
+              <ArrowLeft size={14} />
+              Back to resources
             </button>
-            <h1 className="text-3xl md:text-4xl font-black text-slate-900 tracking-tight">
-              Worksheets
+            <div className="flex items-center gap-3 mb-4 flex-wrap">
+              <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-white/90 text-xs font-semibold tracking-widest uppercase">
+                <BookOpen size={14} className="text-blue-400" />
+                Classroom ready
+              </span>
+              {usingMock && (
+                <span className="inline-flex items-center px-3 py-1.5 bg-amber-500/20 text-amber-200 border border-amber-400/30 rounded-full text-[10px] font-bold uppercase tracking-widest">
+                  Demo mode
+                </span>
+              )}
+            </div>
+            <h1 className="text-4xl sm:text-5xl md:text-6xl font-serif font-bold text-white leading-[1.05] tracking-tight">
+              Pedagogical Worksheets
             </h1>
+            <p className="text-white/75 mt-4 max-w-2xl text-base md:text-lg leading-relaxed font-light">
+              Structured exercises for Children, Adolescents & Adults across A1 to B2 levels.
+            </p>
           </div>
-
-        {/* usingMock is now used - fixes the warning */}
-        {usingMock && (
-          <span className="inline-flex items-center px-3 py-1.5 bg-amber-100 text-amber-700 border border-amber-200 rounded-xl text-[11px] font-bold uppercase tracking-widest">
-            Demo Mode
-          </span>
-        )}
+        </div>
       </div>
+
+      <div className="py-12 md:py-16 px-6 max-w-7xl mx-auto">
 
         {/* ── VIEW: AUDIENCE SELECTION ── */}
         {view === "audiences" && (
-          <div>
-            <div className="text-center mb-12">
-              <h2 className="text-4xl font-black text-slate-900 mb-2">Select Category</h2>
-              <p className="text-slate-400 font-bold uppercase tracking-[0.3em] text-sm">Who are you teaching?</p>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-5xl mx-auto">
+          <>
+            <SectionHeader
+              badge="Step 1"
+              title="Select"
+              accent="Audience"
+              description="Who are you teaching? Choose a learner group to browse worksheets."
+            />
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8 max-w-5xl mx-auto">
               {AUDIENCES.map((audience) => {
                 const meta = AUDIENCE_META[audience];
                 const count = worksheets.filter((w) => w.audience === audience).length;
                 return (
                   <button
                     key={audience}
+                    type="button"
                     onClick={() => { setSelectedAudience(audience); setView("levels"); }}
-                    className="group relative h-72 rounded-[2.5rem] overflow-hidden shadow-lg hover:shadow-2xl hover:-translate-y-2 transition-all duration-300 text-left"
-                    style={{
-                      backgroundImage: `url(${meta.image})`,
-                      backgroundSize: 'cover',
-                      backgroundPosition: 'center'
-                    }}
+                    className="group relative min-h-[320px] rounded-2xl overflow-hidden border border-slate-100 shadow-lg shadow-slate-900/5 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 text-left"
                   >
-                    {/* Keep your solid gradient, now as overlay */}
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/40 to-transparent group-hover:from-black/80 transition-all" />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
-
-                    <div className="relative z-10 h-full flex flex-col justify-end p-8">
-                      <div className="w-14 h-14 rounded-2xl bg-white/20 backdrop-blur-md flex items-center justify-center mb-4 group-hover:bg-white/30 transition-all">
+                    <img
+                      src={meta.image}
+                      alt={audience}
+                      className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                    <div className="absolute inset-0 bg-linear-to-t from-slate-950 via-slate-950/55 to-slate-900/20" />
+                    <div className="relative z-10 flex h-full flex-col justify-between p-6 md:p-7">
+                      <div className="w-12 h-12 rounded-2xl bg-white/15 backdrop-blur-md border border-white/20 flex items-center justify-center">
                         {meta.icon}
                       </div>
-                      <h3 className="text-2xl font-black text-white mb-1">{audience}</h3>
-                      <p className="text-white/70 text-sm font-medium mb-3">{meta.desc}</p>
-                      <div className="flex items-center justify-between">
-                        <span className="text-white/60 text-xs font-bold uppercase tracking-widest">
-                          {count} worksheet{count!== 1? "s" : ""}
-                        </span>
-                        <ArrowRight size={16} className="text-white group-hover:translate-x-1 transition-transform" />
+                      <div>
+                        <div className="flex items-center justify-between mb-2">
+                          <span className={`text-xs font-bold tracking-[0.2em] uppercase ${meta.subtitleClass}`}>
+                            {meta.desc.split(" ").slice(0, 2).join(" ")}
+                          </span>
+                          <span className={`w-2 h-2 rounded-full ${meta.dot}`} />
+                        </div>
+                        <h3 className="text-2xl font-serif font-bold text-white mb-2">{audience}</h3>
+                        <p className="text-white/75 text-sm mb-3">{meta.desc}</p>
+                        <div className="flex items-center justify-between">
+                          <span className="text-white/60 text-xs font-semibold">
+                            {count} worksheet{count !== 1 ? "s" : ""}
+                          </span>
+                          <ArrowRight size={16} className="text-white opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
+                        </div>
                       </div>
                     </div>
                   </button>
                 );
               })}
             </div>
-          </div>
+          </>
         )}
 
         {/* ── VIEW: LEVEL SELECTION ── */}
         {view === "levels" && selectedAudience && (
-          <div>
-            <button
+          <>
+            <BackButton
+              label="Back to audiences"
               onClick={() => { setView("audiences"); setSelectedAudience(null); }}
-              className="flex items-center gap-3 text-slate-500 hover:text-slate-900 font-bold text-sm uppercase tracking-widest transition-colors group mb-10"
-            >
-              <div className="p-3 rounded-2xl bg-white border border-gray-200 group-hover:bg-gray-50">
-                <ArrowLeft size={18} />
-              </div>
-              Back to Categories
-            </button>
-
-            <div className="text-center mb-12">
-              <h2 className="text-4xl font-black text-slate-900 mb-2">{selectedAudience}</h2>
-              <p className="text-slate-400 font-bold uppercase tracking-[0.3em] text-sm">Select a CEFR level</p>
-            </div>
-
+            />
+            <SectionHeader
+              badge={selectedAudience}
+              title="Select"
+              accent="Level"
+              description="Choose a CEFR level to see available worksheets."
+            />
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 max-w-6xl mx-auto">
               {LEVELS.map((level) => {
                 const lm = LEVEL_META[level];
@@ -718,145 +797,124 @@ useEffect(() => {
                 return (
                   <button
                     key={level}
+                    type="button"
                     onClick={() => { setSelectedLevel(level); setView("cards"); }}
-                    className={`group relative h-64 rounded-2xl overflow-hidden shadow-md hover:shadow-xl hover:-translate-y-1 transition-all text-left border-2 ${lm.border}`}
+                    className={`group relative min-h-[260px] rounded-2xl overflow-hidden shadow-lg shadow-slate-900/5 hover:shadow-xl hover:-translate-y-1 transition-all text-left border ${lm.border}`}
                   >
-                    {/* BACKGROUND IMAGE */}
-                    <div
-                      className="absolute inset-0 bg-cover bg-center transition-transform duration-500 group-hover:scale-110"
-                      style={{ backgroundImage: `url(${lm.image})` }}
+                    <img
+                      src={lm.image}
+                      alt={level}
+                      className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                     />
-                    {/* white wash so text stays readable */}
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/40 to-transparent" />
-                    <div className="relative z-10 p-7 h-full flex-col">
-                      <div className="flex items-start justify-between mb-4">
-                        <span className={`text-xl font-black px-3 py-1.5 rounded-xl ${lm.badge}`}>{lm.badgeText}</span>
-                        <Layers size={18} className="text-gray-400 group-hover:text-gray-600 transition-colors" />
+                    <div className="absolute inset-0 bg-linear-to-t from-slate-950 via-slate-950/55 to-slate-900/20" />
+                    <div className="relative z-10 p-6 h-full flex flex-col justify-between">
+                      <div className="flex items-start justify-between">
+                        <span className={`text-sm font-bold px-3 py-1.5 rounded-full ${lm.badge}`}>{lm.badgeText}</span>
+                        <Layers size={16} className="text-white/50" />
                       </div>
-
-                      <h3 className="text-lg font-black text-white mb-1 leading-tight">
-                        {level.replace(/\s*\(.*?\)/, "")}
-                      </h3>
-                      <p className="text-white/80 text-sm font-medium mb-auto">{lm.desc}</p>
-
-                      <div className="flex items-center justify-between mt-4 pt-4 border-t border-gray-200/50">
-                        <span className="text-xs font-bold text-white/70 uppercase tracking-widest">
-                          {count} worksheet{count!== 1? "s" : ""}
-                        </span>
-                        <ArrowRight size={14} className="text-gray-400 group-hover:text-slate-800 group-hover:translate-x-0.5 transition-all" />
+                      <div>
+                        <h3 className="text-lg font-serif font-bold text-white mb-1 leading-tight">
+                          {level.replace(/\s*\(.*?\)/, "")}
+                        </h3>
+                        <p className="text-white/75 text-sm mb-4">{lm.desc}</p>
+                        <div className="flex items-center justify-between pt-3 border-t border-white/10">
+                          <span className="text-xs font-semibold text-white/60">
+                            {count} worksheet{count !== 1 ? "s" : ""}
+                          </span>
+                          <ArrowRight size={14} className="text-white opacity-0 group-hover:opacity-100 transition-opacity" />
+                        </div>
                       </div>
                     </div>
                   </button>
                 );
               })}
             </div>
-          </div>
+          </>
         )}
 
         {/* ── VIEW: WORKSHEET CARDS ── */}
         {view === "cards" && selectedAudience && selectedLevel && (
-          <div>
-            {/* Breadcrumb + back */}
-            <div className="flex flex-col gap-4 mb-10">
-              <button
-                onClick={() => { setView("levels"); setSelectedLevel(null); }}
-                className="flex items-center gap-3 text-slate-500 hover:text-slate-900 font-bold text-sm uppercase tracking-widest transition-colors group w-fit"
-              >
-                <div className="p-3 rounded-2xl bg-white border border-gray-200 group-hover:bg-gray-50">
-                  <ArrowLeft size={18} />
-                </div>
-                Back to Levels
-              </button>
-              <div className="flex items-center gap-3 text-sm font-black uppercase tracking-widest">
-                <span className="text-slate-400">{selectedAudience}</span>
-                <ChevronRight size={14} className="text-slate-300" />
-                <span className="text-slate-400">{selectedLevel}</span>
-                <ChevronRight size={14} className="text-slate-300" />
-                <span className="text-[#002395]">Worksheets</span>
-              </div>
+          <>
+            <BackButton
+              label="Back to levels"
+              onClick={() => { setView("levels"); setSelectedLevel(null); }}
+            />
+            <div className="flex items-center gap-2 text-xs font-semibold text-slate-400 uppercase tracking-wide mb-6 flex-wrap">
+              <span>{selectedAudience}</span>
+              <ChevronRight size={14} />
+              <span>{selectedLevel}</span>
+              <ChevronRight size={14} />
+              <span className="text-blue-700">Worksheets</span>
             </div>
 
-            <div className="mb-8">
-              <h2 className="text-3xl font-black text-slate-900 mb-1">{selectedLevel} Worksheets</h2>
-              <p className="text-slate-400 font-bold uppercase text-sm tracking-[0.3em]">
-                {filteredWorksheets.length} worksheet{filteredWorksheets.length !== 1 ? "s" : ""} available
-              </p>
-            </div>
+            <SectionHeader
+              badge="Step 3"
+              title={selectedLevel.replace(/\s*\(.*?\)/, "")}
+              accent="Worksheets"
+              description={`${filteredWorksheets.length} worksheet${filteredWorksheets.length !== 1 ? "s" : ""} available for ${selectedAudience.toLowerCase()} learners.`}
+            />
 
             {filteredWorksheets.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-32 text-center">
-                <div className="w-20 h-20 rounded-3xl bg-gray-100 flex items-center justify-center mb-6">
-                  <BookOpen size={32} className="text-gray-300" />
-                </div>
-                <p className="text-slate-400 font-bold text-sm uppercase tracking-widest">
-                  No worksheets for this selection yet.
-                </p>
+              <div className="text-center py-16 rounded-2xl border border-slate-100 bg-white shadow-sm">
+                <BookOpen size={40} className="mx-auto mb-4 text-slate-300" />
+                <p className="text-slate-500">No worksheets for this selection yet.</p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
                 {filteredWorksheets.map((ws) => {
                   const thumbnail = getYoutubeThumbnail(ws.youtubeEmbedUrl);
                   const lm = LEVEL_META[ws.level] || LEVEL_META["Beginner (A1)"];
                   return (
-                    <div
+                    <button
                       key={ws.id}
+                      type="button"
                       onClick={() => navigate(`/worksheet/${ws.slug}`)}
-                      className="group bg-white rounded-[2.5rem] overflow-hidden border border-gray-100 shadow-sm hover:shadow-2xl hover:-translate-y-2 transition-all cursor-pointer flex flex-col"
+                      className="group bg-white rounded-2xl overflow-hidden border border-slate-100 shadow-lg shadow-slate-900/5 hover:shadow-xl hover:-translate-y-1 transition-all text-left flex flex-col"
                     >
-                      {/* Thumbnail */}
                       <div className="relative h-48 bg-slate-900 overflow-hidden">
                         {thumbnail ? (
                           <img
                             src={thumbnail}
                             alt={ws.title}
-                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-90"
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                           />
                         ) : (
-                          <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#002395] to-[#001a7a]">
-                            <Play size={40} className="text-white/30" />
+                          <div className="w-full h-full flex items-center justify-center bg-linear-to-br from-blue-700 to-red-600">
+                            <Play size={40} className="text-white/40" />
                           </div>
                         )}
-                        {/* Play overlay */}
-                        <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/30">
-                          <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center shadow-2xl">
-                            <Play size={24} className="text-[#ED2939] ml-1" fill="#ED2939" />
+                        <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-slate-950/40">
+                          <div className="w-14 h-14 bg-white rounded-full flex items-center justify-center shadow-xl">
+                            <Play size={22} className="text-red-600 ml-1" fill="currentColor" />
                           </div>
                         </div>
-                        {/* Level badge */}
                         <div className="absolute top-3 left-3">
-                          <span className={`text-xs font-black px-2.5 py-1 rounded-lg ${lm.badge}`}>{lm.badgeText}</span>
+                          <span className={`text-[10px] font-bold px-2.5 py-1 rounded-full ${lm.badge}`}>{lm.badgeText}</span>
                         </div>
-                        {/* PDF count */}
                         <div className="absolute top-3 right-3">
-                          <span className="flex items-center gap-1 text-xs font-black px-2.5 py-1 rounded-lg bg-black/50 text-white backdrop-blur-sm">
+                          <span className="flex items-center gap-1 text-[10px] font-bold px-2.5 py-1 rounded-full bg-slate-950/60 text-white backdrop-blur-sm border border-white/10">
                             <FileText size={10} /> {ws.pdfs.length} PDF{ws.pdfs.length !== 1 ? "s" : ""}
                           </span>
                         </div>
                       </div>
 
-                      {/* Card body */}
-                      <div className="p-7 flex flex-col flex-1">
-                        <h3 className="text-xl font-black text-slate-800 mb-2 group-hover:text-[#002395] transition-colors leading-tight">
+                      <div className="p-6 flex flex-col flex-1">
+                        <h3 className="text-lg font-serif font-bold text-slate-900 mb-2 group-hover:text-blue-700 transition-colors leading-tight line-clamp-2">
                           {ws.title}
                         </h3>
-                        <p className="text-gray-400 text-sm line-clamp-2 mb-6 leading-relaxed">{ws.description}</p>
-                        <div className="mt-auto pt-5 border-t border-gray-50 flex items-center justify-between">
-                          <div className="flex flex-wrap gap-2">
-                            {/* <span className="text-xs font-bold text-gray-400 uppercase tracking-widest">{ws.skillType}</span> */}
-                            <span className="text-gray-200">·</span>
-                            <span className="text-xs font-bold text-gray-400 uppercase tracking-widest">{ws.theme}</span>
-                          </div>
-                          <ArrowRight size={16} className="text-gray-300 group-hover:text-[#002395] group-hover:translate-x-1 transition-all" />
+                        <p className="text-slate-500 text-sm line-clamp-2 mb-4 leading-relaxed flex-1">{ws.description}</p>
+                        <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
+                          <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide">{ws.theme}</span>
+                          <ArrowRight size={16} className="text-slate-300 group-hover:text-blue-600 group-hover:translate-x-0.5 transition-all" />
                         </div>
                       </div>
-                    </div>
+                    </button>
                   );
                 })}
               </div>
             )}
-          </div>
+          </>
         )}
-
       </div>
     </main>
   );

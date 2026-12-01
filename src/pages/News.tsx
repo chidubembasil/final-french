@@ -1,7 +1,7 @@
 import { 
-  Newspaper, Search, Loader2, Calendar, MapPin, 
+  Newspaper, Search, Calendar, MapPin, 
   Share2, MessageCircle, Linkedin, Facebook,
-  Copy, Check, ChevronLeft, ChevronRight 
+  Copy, Check, ChevronLeft, ChevronRight, Sparkles
 } from "lucide-react";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useNavigate } from "react-router-dom";
@@ -49,6 +49,114 @@ const MOCK_HERO: GalleryHero = {
   description: "Stay informed with the latest developments, project milestones, and cultural events from the French Embassy Fund and our partners across Nigeria.",
   mediaUrl: img1
 };
+
+function SectionHeader({
+  badge,
+  title,
+  accent,
+  description,
+}: {
+  badge: string;
+  title: string;
+  accent?: string;
+  description?: string;
+}) {
+  return (
+    <div className="text-center max-w-3xl mx-auto mb-10 md:mb-12">
+      <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-blue-50 text-blue-700 text-xs font-bold uppercase tracking-widest mb-5">
+        <Sparkles size={14} />
+        {badge}
+      </div>
+      <h2 className="text-4xl md:text-5xl font-serif font-bold text-slate-900 leading-tight">
+        {title} {accent && <span className="text-red-600">{accent}</span>}
+      </h2>
+      {description && (
+        <p className="mt-4 text-gray-600 text-lg leading-relaxed">{description}</p>
+      )}
+      <div className="mt-6 flex justify-center gap-2">
+        <span className="w-10 h-1 rounded-full bg-blue-700" />
+        <span className="w-10 h-1 rounded-full bg-gray-200" />
+        <span className="w-10 h-1 rounded-full bg-red-600" />
+      </div>
+    </div>
+  );
+}
+
+function PageNav({
+  page,
+  total,
+  onPrev,
+  onNext,
+}: {
+  page: number;
+  total: number;
+  onPrev: () => void;
+  onNext: () => void;
+}) {
+  if (total <= 1) return null;
+  return (
+    <div className="flex justify-center items-center gap-4 mt-12">
+      <button
+        type="button"
+        aria-label="Previous page"
+        disabled={page === 1}
+        onClick={onPrev}
+        className="w-12 h-12 rounded-full border border-slate-200 bg-white disabled:opacity-30 hover:bg-slate-50 transition-colors flex items-center justify-center shadow-sm"
+      >
+        <ChevronLeft size={22} className="text-slate-600" />
+      </button>
+      <span className="text-sm font-semibold text-slate-600 tabular-nums">
+        Page {page} of {total}
+      </span>
+      <button
+        type="button"
+        aria-label="Next page"
+        disabled={page === total}
+        onClick={onNext}
+        className="w-12 h-12 rounded-full border border-slate-200 bg-white disabled:opacity-30 hover:bg-slate-50 transition-colors flex items-center justify-center shadow-sm"
+      >
+        <ChevronRight size={22} className="text-slate-600" />
+      </button>
+    </div>
+  );
+}
+
+function LoadingSpinner({ label }: { label: string }) {
+  return (
+    <div className="flex flex-col items-center justify-center py-20 gap-4">
+      <div className="relative">
+        <div className="w-12 h-12 rounded-full border-2 border-slate-200" />
+        <div className="absolute inset-0 w-12 h-12 rounded-full border-2 border-transparent border-t-blue-600 border-r-red-500 animate-spin" />
+      </div>
+      <p className="text-slate-400 text-sm font-medium tracking-widest uppercase">{label}</p>
+    </div>
+  );
+}
+
+function ArticleCover({ src, title }: { src: string; title: string }) {
+  const [imgError, setImgError] = useState(false);
+
+  if (!src || imgError) {
+    return (
+      <div className="w-full h-60 flex items-center justify-center bg-linear-to-br from-blue-700 via-blue-800 to-red-600">
+        <Newspaper size={40} className="text-white/50" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="relative h-60 overflow-hidden">
+      <img
+        src={src}
+        alt={title}
+        onError={() => setImgError(true)}
+        loading="lazy"
+        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+      />
+      <div className="absolute inset-0 bg-linear-to-t from-slate-950/40 via-transparent to-transparent pointer-events-none" />
+    </div>
+  );
+}
 
 function News() {
   const XLogo = ({ className = "w-4 h-4" }: { className?: string }) => (
@@ -184,136 +292,161 @@ function News() {
   const activeHero = heroData || MOCK_HERO;
 
   return (
-    <main className="pt-20 bg-gray-50/30 min-h-screen relative">
-      <div className="relative w-full h-[90dvh] overflow-hidden bg-slate-900">
+    <main className="bg-slate-50 scroll-smooth min-h-screen relative">
+
+      {/* Hero */}
+      <div className="home-hero relative w-full h-dvh min-h-[600px] overflow-hidden bg-slate-950">
         {loadingHero ? (
-          <div className="absolute inset-0 flex items-center justify-center bg-slate-800">
-            <Loader2 className="animate-spin text-white/50" size={48} />
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-4">
+            <div className="relative">
+              <div className="w-14 h-14 rounded-full border-2 border-white/10" />
+              <div className="absolute inset-0 w-14 h-14 rounded-full border-2 border-transparent border-t-blue-500 border-r-red-500 animate-spin" />
+            </div>
+            <p className="text-white/40 text-sm font-medium tracking-[0.25em] uppercase">Loading</p>
           </div>
         ) : (
           <>
-            <img src={activeHero.mediaUrl} loading="eager" fetchPriority="high" className="absolute inset-0 w-full h-full object-cover z-0" alt="News hero" />
-            <div className="absolute inset-0 z-10 bg-gradient-to-br from-blue-900/80 via-blue-700/50 to-red-700/80" />
-            <div className="relative z-20 w-full h-full flex flex-col items-start justify-center px-6 md:px-20 gap-5">
-              <div className="flex flex-row items-center gap-2 px-4 py-2 text-white bg-white/20 backdrop-blur-md border border-white/30 rounded-3xl">
-                <Newspaper color="white" size={17} />
-                <p className="text-sm font-medium tracking-wide uppercase">
-                  {heroData ? "Press & Updates" : "Latest News Preview"}
+            <img
+              src={activeHero.mediaUrl}
+              loading="eager"
+              fetchPriority="high"
+              className="home-hero__image absolute inset-0 w-full h-full object-cover"
+              alt="News hero"
+            />
+            <div className="absolute inset-0 bg-linear-to-t from-slate-950 via-slate-950/50 to-slate-900/20 z-1" />
+            <div className="absolute inset-0 bg-linear-to-r from-slate-950/80 via-transparent to-transparent z-2" />
+
+            <div className="absolute inset-0 flex flex-col justify-end pb-28 md:pb-32 px-6 md:px-16 lg:px-24 z-10">
+              <div className="max-w-4xl">
+                <div className="flex items-center gap-3 mb-6">
+                  <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-white/90 text-xs font-semibold tracking-widest uppercase">
+                    <Newspaper size={14} className="text-blue-400" />
+                    {heroData ? "Press & Updates" : "Latest News"}
+                  </span>
+                </div>
+                <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-serif font-bold text-white leading-[1.05] tracking-tight">
+                  {activeHero.title}
+                </h1>
+                <p className="text-white/75 mt-5 max-w-2xl text-base md:text-lg leading-relaxed font-light">
+                  {activeHero.description}
                 </p>
               </div>
-              <h1 className="text-white text-5xl md:text-7xl font-bold font-serif max-w-3xl leading-tight">{activeHero.title}</h1>
-              <p className="text-white/90 text-lg md:text-xl max-w-xl">{activeHero.description}</p>
             </div>
           </>
         )}
       </div>
 
-      <div className="top-20 z-30 w-full bg-white/95 backdrop-blur-xl border-b border-gray-100 shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 md:px-8 py-6">
+      <div className="py-12 md:py-16 px-6 max-w-7xl mx-auto">
+        <SectionHeader
+          badge="Browse"
+          title="All"
+          accent="Articles"
+          description="Search and filter news, announcements, tutorials, and events from across Nigeria."
+        />
+
+        {/* Filters */}
+        <div className="mb-10 md:mb-12 bg-white p-4 md:p-6 rounded-2xl shadow-lg shadow-slate-900/5 border border-slate-100">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="relative">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
-              <input 
-                type="text" 
-                placeholder="Search articles..." 
-                className="w-full pl-12 pr-4 py-3 bg-gray-100/50 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500 transition-all" 
-                value={searchQuery} 
-                onChange={(e) => setSearchQuery(e.target.value)} 
+              <Search className="absolute left-5 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+              <input
+                type="text"
+                placeholder="Search articles..."
+                className="w-full pl-12 pr-4 py-3.5 rounded-full border border-slate-200 bg-slate-50 outline-none focus:ring-2 focus:ring-blue-500/30 text-slate-700 placeholder:text-slate-400"
+                value={searchQuery}
+                onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
               />
             </div>
-            <select 
+            <select
               aria-label="Filter by Category"
-              className="px-4 py-3 bg-gray-100/50 rounded-2xl font-bold text-[10px] uppercase outline-none" 
-              value={activeCategory} 
-              onChange={(e) => {setActiveCategory(e.target.value); setCurrentPage(1);}}
+              className="px-5 py-3.5 rounded-full border border-slate-200 bg-slate-50 font-semibold text-sm text-slate-700 outline-none focus:ring-2 focus:ring-blue-500/30"
+              value={activeCategory}
+              onChange={(e) => { setActiveCategory(e.target.value); setCurrentPage(1); }}
             >
               <option value="All">All Categories</option>
               {FILTER_OPTIONS.categories.map(c => <option key={c} value={c}>{c}</option>)}
             </select>
-            <select 
+            <select
               aria-label="Filter by Location"
-              className="px-4 py-3 bg-gray-100/50 rounded-2xl font-bold text-[10px] uppercase outline-none" 
-              value={activeState} 
-              onChange={(e) => {setActiveState(e.target.value); setCurrentPage(1);}}
+              className="px-5 py-3.5 rounded-full border border-slate-200 bg-slate-50 font-semibold text-sm text-slate-700 outline-none focus:ring-2 focus:ring-blue-500/30"
+              value={activeState}
+              onChange={(e) => { setActiveState(e.target.value); setCurrentPage(1); }}
             >
               <option value="All">All Locations</option>
               {FILTER_OPTIONS.states.map(s => <option key={s} value={s}>{s}</option>)}
             </select>
           </div>
         </div>
-      </div>
 
-      <div className="max-w-7xl mx-auto px-4 md:px-8 py-13">
         {loading ? (
-          <div className="flex flex-col items-center justify-center py-20 gap-4">
-            <Loader2 className="animate-spin text-blue-600" size={48}/>
-            <p className="text-[10px] font-black uppercase text-gray-400 tracking-widest">Fetching latest news...</p>
+          <LoadingSpinner label="Loading articles" />
+        ) : currentBlogs.length === 0 ? (
+          <div className="text-center py-16 rounded-2xl border border-slate-100 bg-white shadow-sm">
+            <Newspaper size={40} className="mx-auto mb-4 text-slate-300" />
+            <p className="text-slate-500">No articles found matching your filters.</p>
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
               {currentBlogs.map((post) => (
-                <article key={post.id} className="group bg-white rounded-[2.5rem] border border-gray-100 shadow-sm overflow-hidden cursor-pointer hover:shadow-2xl transition-all duration-500 relative" onClick={() => handlePostClick(post)}>
+                <article
+                  key={post.id}
+                  className="group bg-white rounded-2xl border border-slate-100 shadow-lg shadow-slate-900/5 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 overflow-hidden cursor-pointer relative flex flex-col"
+                  onClick={() => handlePostClick(post)}
+                >
                   <div className="absolute top-4 right-4 z-40">
-                    <button 
+                    <button
+                      type="button"
                       aria-label="Share post"
                       onClick={(e) => { e.stopPropagation(); setSharingId(sharingId === post.id ? null : post.id); }}
-                      className="p-3 bg-white/20 backdrop-blur-md border border-white/30 text-white rounded-full hover:bg-white hover:text-blue-600 transition-all"
+                      className="w-10 h-10 bg-white/90 backdrop-blur-md border border-white/50 text-slate-600 rounded-full hover:bg-white hover:text-blue-600 transition-all flex items-center justify-center shadow-sm"
                     >
                       <Share2 size={16} />
                     </button>
                     {sharingId === post.id && (
-                      <div ref={shareMenuRef} className="absolute right-0 mt-2 flex items-center gap-3 bg-white p-2 rounded-2xl border shadow-xl" onClick={(e) => e.stopPropagation()}>
-                        <button aria-label="Share on Facebook" onClick={() => handleShare('facebook', post)} className="p-2 text-blue-600 hover:bg-blue-100 rounded-lg transition-colors"><Facebook size={18} /></button>
-                        <button aria-label="Share on WhatsApp" onClick={() => handleShare('whatsapp', post)} className="p-2 text-green-600 hover:bg-green-100 rounded-lg transition-colors"><MessageCircle size={18} /></button>
-                        <button aria-label="Share on X" onClick={() => handleShare('x', post)} className="p-2 text-gray-900 hover:bg-gray-200 rounded-lg transition-colors"><XLogo /></button>
-                        <button aria-label="Share on LinkedIn" onClick={() => handleShare('linkedin', post)} className="p-2 text-blue-700 hover:bg-blue-100 rounded-lg transition-colors"><Linkedin size={18} /></button>
-                        <button aria-label="Copy link" onClick={() => handleShare('copy', post)} className="flex items-center gap-2 p-2 text-gray-600 hover:bg-gray-200 rounded-lg transition-colors">
+                      <div
+                        ref={shareMenuRef}
+                        className="absolute right-0 mt-2 flex items-center gap-2 bg-white p-2 rounded-2xl border border-slate-100 shadow-xl"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <button type="button" aria-label="Share on Facebook" onClick={() => handleShare('facebook', post)} className="w-9 h-9 flex items-center justify-center text-blue-600 hover:bg-blue-50 rounded-full transition-colors"><Facebook size={18} /></button>
+                        <button type="button" aria-label="Share on WhatsApp" onClick={() => handleShare('whatsapp', post)} className="w-9 h-9 flex items-center justify-center text-green-600 hover:bg-green-50 rounded-full transition-colors"><MessageCircle size={18} /></button>
+                        <button type="button" aria-label="Share on X" onClick={() => handleShare('x', post)} className="w-9 h-9 flex items-center justify-center text-slate-900 hover:bg-slate-100 rounded-full transition-colors"><XLogo /></button>
+                        <button type="button" aria-label="Share on LinkedIn" onClick={() => handleShare('linkedin', post)} className="w-9 h-9 flex items-center justify-center text-blue-700 hover:bg-blue-50 rounded-full transition-colors"><Linkedin size={18} /></button>
+                        <button type="button" aria-label="Copy link" onClick={() => handleShare('copy', post)} className="w-9 h-9 flex items-center justify-center text-slate-600 hover:bg-slate-100 rounded-full transition-colors">
                           {copiedId === post.id ? <Check size={18} className="text-green-500" /> : <Copy size={18} />}
                         </button>
                       </div>
                     )}
                   </div>
-                  <div className="relative h-60 overflow-hidden">
-                    <img src={post.coverImage} loading="eager" fetchPriority="high" className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" alt={post.title} />
-                    <div className="absolute top-4 left-4 bg-blue-600 text-white text-[10px] font-black px-3 py-1 rounded-full uppercase">{post.category}</div>
+
+                  <div className="relative">
+                    <ArticleCover src={post.coverImage} title={post.title} />
+                    <span className="absolute top-4 left-4 z-10 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-white/90 text-blue-700 backdrop-blur-sm border border-white/50">
+                      {post.category}
+                    </span>
                   </div>
-                  <div className="p-8">
-                    <div className="flex items-center gap-4 text-gray-400 text-[10px] font-black uppercase mb-4">
-                      <span className="flex items-center gap-1"><Calendar size={12}/> {formatDate(post.updatedAt)}</span>
-                      <span className="flex items-center gap-1"><MapPin size={12}/> {post.state}</span>
+
+                  <div className="p-6 md:p-7 flex flex-col flex-1">
+                    <div className="flex items-center gap-4 text-slate-400 text-xs mb-3 flex-wrap">
+                      <span className="flex items-center gap-1.5"><Calendar size={13}/> {formatDate(post.updatedAt)}</span>
+                      <span className="flex items-center gap-1.5"><MapPin size={13}/> {post.state}</span>
                     </div>
-                    <h3 className="text-xl font-bold mb-4 line-clamp-2 group-hover:text-blue-600 transition-colors leading-tight">{post.title}</h3>
-                    <p className="text-gray-500 text-sm line-clamp-3 text-left min-h-18">{post.excerpt}</p>
+                    <h3 className="text-lg font-serif font-bold text-slate-900 mb-2 line-clamp-2 group-hover:text-blue-700 transition-colors leading-tight">
+                      {post.title}
+                    </h3>
+                    <p className="text-slate-500 text-sm line-clamp-3 leading-relaxed flex-1">{post.excerpt}</p>
                   </div>
                 </article>
               ))}
             </div>
-            
 
-            {totalPages > 1 && (
-              <div className="flex justify-center items-center gap-4 mt-16">
-                <button 
-                  aria-label="Previous page"
-                  disabled={currentPage === 1} 
-                  onClick={() => setCurrentPage(p => p - 1)} 
-                  className="p-4 bg-white rounded-2xl border disabled:opacity-30 shadow-sm hover:bg-gray-50 transition-colors"
-                >
-                  <ChevronLeft />
-                </button>
-                <span className="font-bold text-gray-500 bg-white px-6 py-3 rounded-2xl border">
-                  Page {currentPage} of {totalPages}
-                </span>
-                <button 
-                  aria-label="Next page"
-                  disabled={currentPage === totalPages} 
-                  onClick={() => setCurrentPage(p => p + 1)} 
-                  className="p-4 bg-white rounded-2xl border disabled:opacity-30 shadow-sm hover:bg-gray-50 transition-colors"
-                >
-                  <ChevronRight />
-                </button>
-              </div>
-            )}
+            <PageNav
+              page={currentPage}
+              total={totalPages}
+              onPrev={() => setCurrentPage(p => p - 1)}
+              onNext={() => setCurrentPage(p => p + 1)}
+            />
           </>
         )}
       </div>

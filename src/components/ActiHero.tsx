@@ -1,45 +1,133 @@
-import { ArrowRight, Sparkles, LayoutGrid } from "lucide-react";
+import {
+  ArrowRight,
+  Sparkles,
+  PlayCircle,
+  Layers,
+  ListChecks,
+  GraduationCap,
+} from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import childrenImg from "../assets/img/surprised-schoolboy-with-book.jpg";
+import adolescentImg from "../assets/img/smiling-schoolgirl-with-backpack.jpg";
+import adultImg from "../assets/img/adult-educator.jpg";
+
+const AUDIENCES = [
+  {
+    title: "Children",
+    subtitle: "Fun & playful",
+    description: "Colourful exercises, stories, and games tailored for young learners.",
+    image: childrenImg,
+    dot: "bg-orange-400",
+    subtitleClass: "text-orange-300",
+  },
+  {
+    title: "Adolescents",
+    subtitle: "Engaging & modern",
+    description: "Videos, quizzes, and interactive tasks designed for teens and students.",
+    image: adolescentImg,
+    dot: "bg-blue-500",
+    subtitleClass: "text-sky-300",
+  },
+  {
+    title: "Adults",
+    subtitle: "Practical & focused",
+    description: "Professional French skills, structured drills, and real-world scenarios.",
+    image: adultImg,
+    dot: "bg-slate-400",
+    subtitleClass: "text-amber-200",
+  },
+] as const;
+
+const FORMATS = [
+  { label: "Quizzes & MCQs", icon: ListChecks },
+  { label: "Video lessons", icon: PlayCircle },
+  { label: "H5P interactives", icon: Layers },
+  { label: "All CEFR levels", icon: GraduationCap },
+] as const;
 
 export default function InteractiveActivities() {
   const navigate = useNavigate();
 
   return (
-    <main className="py-10 px-6 bg-[#f9f7f4]" id="activities">
-      {/* Header Section */}
-      <div className="max-w-7xl mx-auto text-center mb-6">
-        <div className="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-orange-50 text-orange-600 text-sm font-bold mb-2">
-          <Sparkles size={16} /> Practice with our exercises
-        </div>
-        <h1 className="text-4xl md:text-5xl font-serif font-bold text-slate-900 mb-2">
-          Learn French
-        </h1>
-        <div className="w-24 h-1 bg-blue-600 mx-auto rounded-full"></div>
-      </div>
-
-      {/* Explore Exercises Section */}
+    <section className="py-12 md:py-16 px-6 bg-[#f9f7f4]" id="activities">
       <div className="max-w-7xl mx-auto">
-        <div className="text-center flex flex-col items-center">
-          <div className="w-20 h-20 bg-blue-50 text-blue-600 rounded-[2rem] flex items-center justify-center mb-6">
-            <LayoutGrid size={40} />
+        <div className="text-center max-w-3xl mx-auto mb-10 md:mb-14">
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-orange-50 text-orange-600 text-xs font-bold uppercase tracking-widest mb-5">
+            <Sparkles size={14} />
+            Practice with our exercises
           </div>
-
-          <h2 className="text-3xl font-bold text-slate-800 mb-4">
-            Explore All Exercises
+          <h2 className="text-4xl md:text-5xl lg:text-6xl font-serif font-bold text-slate-900 leading-tight">
+            Learn <span className="text-blue-700">French</span>
           </h2>
-          <p className="text-gray-500 text-lg leading-relaxed max-w-xl mb-6">
-            Access practical resources, language tips, exercises, videos, and learning tools to help you improve your French at every level.
+          <p className="mt-5 text-gray-600 text-lg leading-relaxed">
+            Access practical resources, language tips, exercises, videos, and learning tools
+            to help you improve your French at every level.
           </p>
+          <div className="mt-6 flex justify-center gap-2">
+            <span className="w-10 h-1 rounded-full bg-blue-700" />
+            <span className="w-10 h-1 rounded-full bg-gray-200" />
+            <span className="w-10 h-1 rounded-full bg-red-600" />
+          </div>
+        </div>
 
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8 mb-10">
+          {AUDIENCES.map((item) => (
+            <button
+              key={item.title}
+              type="button"
+              onClick={() => navigate("/activities")}
+              className="group relative text-left overflow-hidden rounded-2xl min-h-[320px] border border-slate-100 shadow-lg shadow-slate-900/5 hover:shadow-xl hover:shadow-slate-900/10 hover:-translate-y-1 transition-all duration-300"
+            >
+              <img
+                src={item.image}
+                alt={item.title}
+                className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                loading="lazy"
+              />
+              <div className="absolute inset-0 bg-linear-to-t from-slate-950 via-slate-950/55 to-slate-900/20" />
+              <div className="relative z-10 flex h-full flex-col justify-end p-6 md:p-7">
+                <div className="flex items-center justify-between mb-3">
+                  <span
+                    className={`text-xs font-bold tracking-[0.2em] uppercase ${item.subtitleClass}`}
+                  >
+                    {item.subtitle}
+                  </span>
+                  <span className={`w-2 h-2 rounded-full ${item.dot}`} />
+                </div>
+                <h3 className="text-2xl font-serif font-bold text-white mb-2">{item.title}</h3>
+                <p className="text-white/75 text-sm leading-relaxed">{item.description}</p>
+                <span className="inline-flex items-center gap-1.5 mt-4 text-sm font-semibold text-white opacity-0 group-hover:opacity-100 transition-opacity">
+                  Start learning
+                  <ArrowRight size={14} className="group-hover:translate-x-0.5 transition-transform" />
+                </span>
+              </div>
+            </button>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap justify-center gap-3 mb-10">
+          {FORMATS.map(({ label, icon: Icon }) => (
+            <span
+              key={label}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white border border-slate-100 text-slate-600 text-sm font-medium shadow-sm"
+            >
+              <Icon size={16} className="text-blue-600 shrink-0" />
+              {label}
+            </span>
+          ))}
+        </div>
+
+        <div className="flex justify-center">
           <button
-            onClick={() => navigate('/activities')}
-            className="group relative bg-red-600 hover:bg-red-700 text-white px-8 py-3 rounded-2xl font-bold text-lg shadow-xl shadow-red-100 transition-all active:scale-95 flex items-center gap-3"
+            type="button"
+            onClick={() => navigate("/activities")}
+            className="group inline-flex items-center gap-3 bg-linear-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 text-white px-8 py-4 rounded-full font-semibold text-sm tracking-wide shadow-lg shadow-red-900/20 transition-all active:scale-95"
           >
-            Explore
-            <ArrowRight className="group-hover:translate-x-1 transition-transform" />
+            Explore all exercises
+            <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
           </button>
         </div>
       </div>
-    </main>
+    </section>
   );
 }

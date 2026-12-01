@@ -1,8 +1,8 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState, useEffect } from 'react';
-import { X, Cookie, Shield, Settings } from 'lucide-react';
-import { Link} from "react-router-dom"; // Added useLocation
+import { X, Cookie, Shield, Settings, Sparkles } from 'lucide-react';
+import { Link } from "react-router-dom";
 
-// FIX: Tells TypeScript that gtag and dataLayer exist on the window object
 declare global {
   interface Window {
     dataLayer: any[];
@@ -10,14 +10,21 @@ declare global {
   }
 }
 
+const PILL_PRIMARY =
+  "px-6 py-3 rounded-full font-semibold text-sm text-white bg-linear-to-r from-blue-600 to-red-600 hover:from-blue-500 hover:to-red-500 shadow-md shadow-blue-900/10 transition-all active:scale-95";
+
+const PILL_SECONDARY =
+  "px-6 py-3 rounded-full font-semibold text-sm text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 transition-all";
+
+const PILL_GHOST =
+  "px-6 py-3 rounded-full font-semibold text-sm text-slate-500 border border-slate-200 hover:border-slate-300 hover:bg-slate-50 transition-all";
+
 const CookieConsent = () => {
   const [showBanner, setShowBanner] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
 
-  // Sync consent with Google Analytics / DataLayer
   const updateGoogleConsent = (prefs: { analytics: boolean; marketing: boolean }) => {
     if (typeof window !== 'undefined') {
-      // Standard GTAG Consent Mode
       if (typeof window.gtag === 'function') {
         window.gtag('consent', 'update', {
           'analytics_storage': prefs.analytics ? 'granted' : 'denied',
@@ -25,7 +32,6 @@ const CookieConsent = () => {
         });
       }
 
-      // Custom DataLayer Event for Tag Manager
       window.dataLayer = window.dataLayer || [];
       window.dataLayer.push({
         event: 'consent_update',
@@ -35,13 +41,11 @@ const CookieConsent = () => {
     }
   };
 
-  // Lazy initializer to read localStorage once on mount.
   const [preferences, setPreferences] = useState(() => {
     const consent = typeof window !== 'undefined' ? localStorage.getItem('cookieConsent') : null;
     if (consent) {
       try {
         const parsed = JSON.parse(consent);
-        // Sync GA on initial load if consent exists
         updateGoogleConsent(parsed);
         return parsed;
       } catch {
@@ -63,7 +67,7 @@ const CookieConsent = () => {
     const allAccepted = { necessary: true, analytics: true, marketing: true };
     setPreferences(allAccepted);
     localStorage.setItem('cookieConsent', JSON.stringify(allAccepted));
-    updateGoogleConsent(allAccepted); 
+    updateGoogleConsent(allAccepted);
     setShowBanner(false);
     setShowSettings(false);
   };
@@ -72,14 +76,14 @@ const CookieConsent = () => {
     const necessaryOnly = { necessary: true, analytics: false, marketing: false };
     setPreferences(necessaryOnly);
     localStorage.setItem('cookieConsent', JSON.stringify(necessaryOnly));
-    updateGoogleConsent(necessaryOnly); 
+    updateGoogleConsent(necessaryOnly);
     setShowBanner(false);
     setShowSettings(false);
   };
 
   const savePreferences = () => {
     localStorage.setItem('cookieConsent', JSON.stringify(preferences));
-    updateGoogleConsent(preferences); 
+    updateGoogleConsent(preferences);
     setShowBanner(false);
     setShowSettings(false);
   };
@@ -88,36 +92,58 @@ const CookieConsent = () => {
 
   return (
     <>
-      {/* --- Cookie Banner --- */}
-      <div className="fixed bottom-0 left-0 right-0 bg-white border-t-4 border-blue-600 shadow-[0_-10px_50px_rgba(0,0,0,0.2)] z-[999] animate-slide-up">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          <div className="flex flex-col md:flex-row items-start gap-6">
-            <div className="flex-shrink-0 bg-blue-50 p-4 rounded-2xl">
-              <Cookie className="w-8 h-8 text-blue-600" />
-            </div>
-            
-            <div className="flex-1">
-              <h3 className="text-xl font-black text-slate-900 mb-2 uppercase tracking-tight">
-                Privacy <span className="text-blue-600">Preferences</span>
-              </h3>
+      {/* Cookie banner */}
+      <div className="fixed bottom-4 left-4 right-4 md:left-auto md:right-6 md:max-w-2xl lg:max-w-3xl z-999 animate-slide-up">
+        <div className="relative bg-white rounded-2xl border border-slate-100 shadow-xl shadow-slate-900/10 overflow-hidden">
+          <div className="h-1 flex">
+            <span className="flex-1 bg-blue-600" />
+            <span className="flex-1 bg-slate-200" />
+            <span className="flex-1 bg-red-600" />
+          </div>
 
-              {/* French Language */}
-              <p className="text-sm text-slate-600 leading-relaxed max-w-4xl">
-                We use cookies to optimize your experience on our website. 
-                By clicking <span className="font-bold text-blue-600">"Accept All"</span>, you agree to our use of analytics and marketing tools. 
-              </p>
-              
-              <div className="mt-4 flex gap-4 text-[10px] font-black uppercase tracking-widest">
-                <Link to={"/privacy"} className="text-blue-600 hover:text-red-600 transition-colors underline">Privacy Policy</Link>
-                <Link to={"/cookies"} className="text-blue-600 hover:text-red-600 transition-colors underline">Cookie Policy</Link>
+          <div className="p-5 md:p-6">
+            <button
+              type="button"
+              aria-label="Close and accept necessary cookies"
+              onClick={acceptNecessary}
+              className="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 text-slate-400 hover:bg-red-50 hover:text-red-600 transition-colors flex items-center justify-center"
+            >
+              <X size={16} />
+            </button>
+
+            <div className="flex flex-col sm:flex-row gap-5 pr-8">
+              <div className="shrink-0 w-12 h-12 bg-blue-50 border border-blue-100 rounded-2xl flex items-center justify-center">
+                <Cookie className="w-6 h-6 text-blue-600" />
+              </div>
+
+              <div className="flex-1 min-w-0">
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-[10px] font-bold uppercase tracking-widest mb-3">
+                  <Sparkles size={11} />
+                  Privacy
+                </div>
+                <h3 className="text-lg font-serif font-bold text-slate-900 mb-2">
+                  Cookie <span className="text-red-600">preferences</span>
+                </h3>
+                <p className="text-sm text-slate-500 leading-relaxed">
+                  We use cookies to optimize your experience. By clicking{" "}
+                  <span className="font-semibold text-slate-700">Accept all</span>, you agree to our use of analytics and marketing tools.
+                </p>
+                <div className="mt-3 flex flex-wrap gap-4 text-xs font-semibold">
+                  <Link to="/privacy" className="text-blue-700 hover:text-red-600 transition-colors">
+                    Privacy Policy
+                  </Link>
+                  <Link to="/cookies" className="text-blue-700 hover:text-red-600 transition-colors">
+                    Cookie Policy
+                  </Link>
+                </div>
               </div>
             </div>
 
-            <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto shrink-0 pt-2">
+            <div className="flex flex-col sm:flex-row gap-2.5 mt-5 pt-5 border-t border-slate-100">
               <button
                 type="button"
                 onClick={() => setShowSettings(true)}
-                className="flex items-center justify-center gap-2 px-6 py-3 border-2 border-slate-200 text-slate-600 rounded-xl hover:bg-slate-50 transition-all font-bold text-xs uppercase tracking-widest"
+                className={`${PILL_GHOST} flex items-center justify-center gap-2 sm:flex-1`}
               >
                 <Settings className="w-4 h-4" />
                 Settings
@@ -125,109 +151,121 @@ const CookieConsent = () => {
               <button
                 type="button"
                 onClick={acceptNecessary}
-                className="px-6 py-3 bg-red-50 text-red-600 border border-red-100 rounded-xl hover:bg-red-600 hover:text-white transition-all font-bold text-xs uppercase tracking-widest"
+                className={`${PILL_SECONDARY} sm:flex-1`}
               >
-                Necessary Only
+                Necessary only
               </button>
               <button
                 type="button"
                 onClick={acceptAll}
-                className="px-8 py-3 bg-blue-600 text-white rounded-xl hover:bg-blue-700 shadow-lg shadow-blue-200 transition-all font-bold text-xs uppercase tracking-widest"
+                className={`${PILL_PRIMARY} sm:flex-1`}
               >
-                Accept All
+                Accept all
               </button>
             </div>
-
-            <button 
-              type="button"
-              aria-label="Close and accept necessary cookies"
-              onClick={acceptNecessary} 
-              className="absolute top-4 right-4 text-slate-300 hover:text-red-500 transition-colors"
-            >
-              <X size={20} />
-            </button>
           </div>
         </div>
       </div>
 
-      {/* --- Settings Modal --- */}
+      {/* Settings modal */}
       {showSettings && (
-        <div className="fixed inset-0 bg-slate-900/80 backdrop-blur-md z-[1000] flex items-center justify-center p-4">
-          <div className="bg-white rounded-[2.5rem] shadow-2xl max-w-xl w-full overflow-hidden border-t-8 border-blue-600">
-            <div className="p-8 md:p-12">
-              <div className="flex items-center justify-between mb-8">
+        <div
+          className="fixed inset-0 bg-slate-950/70 backdrop-blur-md z-1000 flex items-center justify-center p-4"
+          onClick={() => setShowSettings(false)}
+        >
+          <div
+            className="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-100"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="h-1 flex">
+              <span className="flex-1 bg-blue-600" />
+              <span className="flex-1 bg-slate-200" />
+              <span className="flex-1 bg-red-600" />
+            </div>
+
+            <div className="p-6 md:p-8">
+              <div className="flex items-center justify-between mb-6">
                 <div className="flex items-center gap-3">
-                  <Shield className="w-6 h-6 text-red-600" />
-                  <h2 className="text-2xl font-black text-slate-900 uppercase tracking-tighter">Cookie <span className="text-blue-600">Control</span></h2>
+                  <div className="w-10 h-10 rounded-2xl bg-red-50 border border-red-100 flex items-center justify-center">
+                    <Shield className="w-5 h-5 text-red-600" />
+                  </div>
+                  <div>
+                    <h2 className="text-xl font-serif font-bold text-slate-900 leading-tight">
+                      Cookie settings
+                    </h2>
+                    <p className="text-xs text-slate-400 mt-0.5">Manage your preferences</p>
+                  </div>
                 </div>
-                <button 
+                <button
                   type="button"
                   aria-label="Close settings"
-                  onClick={() => setShowSettings(false)} 
-                  className="p-2 hover:bg-slate-100 rounded-full transition-colors"
+                  onClick={() => setShowSettings(false)}
+                  className="w-10 h-10 rounded-full bg-slate-100 text-slate-500 hover:bg-red-50 hover:text-red-600 transition-colors flex items-center justify-center"
                 >
-                  <X className="w-6 h-6 text-slate-400" />
+                  <X className="w-5 h-5" />
                 </button>
               </div>
 
-              <div className="space-y-4">
-                <div className="p-5 bg-slate-50 rounded-2xl border border-slate-100">
-                  <div className="flex items-center justify-between mb-2">
-                    <h3 className="font-bold text-slate-900">Essential Data</h3>
-                    <span className="text-[9px] font-black uppercase tracking-widest text-white bg-red-500 px-3 py-1 rounded-full">Always On</span>
+              <div className="space-y-3">
+                <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100">
+                  <div className="flex items-center justify-between mb-1.5">
+                    <h3 className="font-semibold text-slate-900 text-sm">Essential cookies</h3>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-white bg-red-500 px-2.5 py-1 rounded-full">
+                      Always on
+                    </span>
                   </div>
                   <p className="text-xs text-slate-500 leading-relaxed">Required for core site features and security.</p>
                 </div>
 
-                <div className="p-5 border border-slate-100 rounded-2xl flex items-center justify-between hover:border-blue-200 transition-colors">
-                  <div>
-                    <h3 className="font-bold text-slate-900">Analytics</h3>
+                <div className="p-4 border border-slate-100 rounded-2xl flex items-center justify-between gap-4 hover:border-blue-200 transition-colors">
+                  <div className="min-w-0">
+                    <h3 className="font-semibold text-slate-900 text-sm">Analytics</h3>
                     <p className="text-xs text-slate-500">Helps us understand how you use the platform.</p>
                   </div>
-                  <label className="relative inline-flex items-center cursor-pointer">
-                    <input 
-                      type="checkbox" 
+                  <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                    <input
+                      type="checkbox"
                       aria-label="Toggle Analytics cookies"
-                      checked={preferences.analytics} 
-                      onChange={(e) => setPreferences({ ...preferences, analytics: e.target.checked })} 
+                      checked={preferences.analytics}
+                      onChange={(e) => setPreferences({ ...preferences, analytics: e.target.checked })}
                       className="sr-only peer"
                     />
-                    <div className="w-12 h-6 bg-slate-200 peer-focus:ring-2 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                    <div className="w-11 h-6 bg-slate-200 peer-focus:ring-2 peer-focus:ring-blue-300/50 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600" />
                   </label>
                 </div>
 
-                <div className="p-5 border border-slate-100 rounded-2xl flex items-center justify-between hover:border-blue-200 transition-colors">
-                  <div>
-                    <h3 className="font-bold text-slate-900">Marketing</h3>
-                    <p className="text-xs text-slate-500">Enables personalized content and social media features.</p>
+                <div className="p-4 border border-slate-100 rounded-2xl flex items-center justify-between gap-4 hover:border-blue-200 transition-colors">
+                  <div className="min-w-0">
+                    <h3 className="font-semibold text-slate-900 text-sm">Marketing</h3>
+                    <p className="text-xs text-slate-500">Enables personalized content and social features.</p>
                   </div>
-                  <label className="relative inline-flex items-center cursor-pointer">
-                    <input 
-                      type="checkbox" 
+                  <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                    <input
+                      type="checkbox"
                       aria-label="Toggle Marketing cookies"
-                      checked={preferences.marketing} 
-                      onChange={(e) => setPreferences({ ...preferences, marketing: e.target.checked })} 
+                      checked={preferences.marketing}
+                      onChange={(e) => setPreferences({ ...preferences, marketing: e.target.checked })}
                       className="sr-only peer"
                     />
-                    <div className="w-12 h-6 bg-slate-200 peer-focus:ring-2 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                    <div className="w-11 h-6 bg-slate-200 peer-focus:ring-2 peer-focus:ring-blue-300/50 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600" />
                   </label>
                 </div>
               </div>
 
-              <div className="mt-10 grid grid-cols-2 gap-4">
+              <div className="mt-6 grid grid-cols-2 gap-3">
                 <button
                   type="button"
                   onClick={acceptAll}
-                  className="w-full py-4 text-blue-600 font-black uppercase tracking-widest bg-blue-50 rounded-2xl hover:bg-blue-600 hover:text-white transition-all text-[10px]"
+                  className={PILL_SECONDARY}
                 >
-                  Accept All
+                  Accept all
                 </button>
                 <button
                   type="button"
                   onClick={savePreferences}
-                  className="w-full py-4 bg-red-600 text-white font-black uppercase tracking-widest rounded-2xl hover:bg-red-700 shadow-lg shadow-red-100 transition-all text-[10px]"
+                  className={PILL_PRIMARY}
                 >
-                  Save My Choice
+                  Save choice
                 </button>
               </div>
             </div>
@@ -235,7 +273,7 @@ const CookieConsent = () => {
         </div>
       )}
     </>
-  ); 
+  );
 };
 
 export default CookieConsent;

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Headphones, Play, Pause, X, ArrowRight } from "lucide-react";
+import { Headphones, Play, Pause, X, ArrowRight, Mic, Video, Calendar } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 interface Podcast {
@@ -14,6 +14,17 @@ interface Podcast {
   author?: string;
   createdAt: string;
   duration?: number;
+}
+
+const PLAY_BTN =
+  "w-full flex items-center justify-center gap-3 py-3.5 rounded-full font-semibold text-sm text-white bg-linear-to-r from-blue-600 to-red-600 hover:from-blue-500 hover:to-red-500 shadow-md shadow-blue-900/10 transition-all disabled:opacity-50 disabled:cursor-not-allowed";
+
+function formatEpisodeDate(dateStr: string) {
+  return new Date(dateStr).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
 }
 
 const CLIENT_KEY = import.meta.env.VITE_CLIENT_KEY || "";
@@ -64,6 +75,7 @@ function NativeAudioPlayer({
     if (autoPlay && audioRef.current && !playing) {
       toggle();
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoPlay]);
 
   useEffect(() => {
@@ -71,6 +83,7 @@ function NativeAudioPlayer({
     return () => {
       audioControllers.delete(podcastId);
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [podcastId]);
 
   const toggle = async () => {
@@ -177,7 +190,7 @@ function NativeAudioPlayer({
         </div>
       )}
       <div className="flex items-center gap-2">
-        <span className="text-[10px] text-slate-400 tabular-nums w-8">
+        <span className="text-[10px] text-slate-400 tabular-nums w-9">
           {fmt(currentTime)}
         </span>
         <input
@@ -188,9 +201,9 @@ function NativeAudioPlayer({
           value={progress}
           onChange={seek}
           aria-label="Seek audio"
-          className="flex-1 h-1 accent-blue-700 cursor-pointer"
+          className="flex-1 h-1.5 rounded-full accent-blue-600 cursor-pointer bg-slate-100"
         />
-        <span className="text-[10px] text-slate-400 tabular-nums w-8 text-right">
+        <span className="text-[10px] text-slate-400 tabular-nums w-9 text-right">
           {fmt(duration)}
         </span>
       </div>
@@ -198,7 +211,7 @@ function NativeAudioPlayer({
         onClick={toggle}
         disabled={isLoading}
         aria-label={playing ? `Pause ${title}` : `Play ${title}`}
-        className="w-full flex items-center justify-center gap-3 py-3 rounded-xl font-semibold text-white bg-gradient-to-r from-blue-700 to-red-600 hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed"
+        className={PLAY_BTN}
       >
         {isLoading ? (
           <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -241,7 +254,7 @@ function IframeAudioPlayer({
     return (
       <button
         onClick={onActivate}
-        className="w-full flex items-center justify-center gap-3 py-3 rounded-xl font-semibold text-white bg-gradient-to-r from-blue-700 to-red-600 hover:opacity-90 transition"
+        className={PLAY_BTN}
       >
         <Play size={18} />
         Play Episode
@@ -277,14 +290,14 @@ function CoverImage({ src, title }: { src?: string; title: string }) {
 
   if (!src || imgError) {
     return (
-      <div className="w-full h-40 flex items-center justify-center bg-gradient-to-br from-blue-700 to-red-600 rounded-t-[2rem]">
-        <Headphones size={36} className="text-white/70" />
+      <div className="w-full h-48 md:h-52 flex items-center justify-center bg-linear-to-br from-blue-700 via-blue-800 to-red-600">
+        <Headphones size={40} className="text-white/60" />
       </div>
     );
   }
 
   return (
-    <div className="w-full h-40 overflow-hidden rounded-t-[2rem]">
+    <div className="relative w-full h-48 md:h-52 overflow-hidden">
       <img
         src={src}
         alt={`Cover art for ${title}`}
@@ -292,6 +305,7 @@ function CoverImage({ src, title }: { src?: string; title: string }) {
         className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
         draggable={false}
       />
+      <div className="absolute inset-0 bg-linear-to-t from-slate-950/40 via-transparent to-transparent pointer-events-none" />
     </div>
   );
 }
@@ -334,35 +348,49 @@ export default function LatestPodcasts() {
 
   if (loading) {
     return (
-      <div className="py-12 text-center text-slate-400 text-lg">
-        Loading latest episodes…
-      </div>
+      <section className="py-12 md:py-16 px-6 bg-white">
+        <div className="max-w-7xl mx-auto flex flex-col items-center justify-center gap-4 py-16">
+          <div className="relative">
+            <div className="w-12 h-12 rounded-full border-2 border-slate-100" />
+            <div className="absolute inset-0 w-12 h-12 rounded-full border-2 border-transparent border-t-blue-600 border-r-red-500 animate-spin" />
+          </div>
+          <p className="text-slate-400 text-sm font-medium tracking-widest uppercase">
+            Loading episodes
+          </p>
+        </div>
+      </section>
     );
   }
 
   return (
-    <section className="relative max-w-7xl mx-auto px-6 py-4">
-      <div className="text-center mb-6">
-        <div className="inline-flex items-center gap-3 px-6 py-1 rounded-full bg-blue-50 text-blue-700 font-semibold text-sm mb-3">
-          <Headphones size={16} />
-          Featured Podcasts
+    <section className="py-12 md:py-16 px-6 bg-white">
+      <div className="max-w-7xl mx-auto">
+        <div className="text-center max-w-3xl mx-auto mb-10 md:mb-14">
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-blue-50 text-blue-700 text-xs font-bold uppercase tracking-widest mb-5">
+            <Headphones size={14} />
+            Featured Podcasts
+          </div>
+          <h2 className="text-4xl md:text-5xl lg:text-6xl font-serif font-bold text-slate-900 leading-tight">
+            Latest <span className="text-red-600">Episodes</span>
+          </h2>
+          <p className="mt-5 text-gray-600 text-lg leading-relaxed">
+            Listen to inspiring podcasts, interviews, student voices, cultural
+            discussions, and educational content created to make French learning
+            engaging and accessible.
+          </p>
+          <div className="mt-6 flex justify-center gap-2">
+            <span className="w-10 h-1 rounded-full bg-blue-700" />
+            <span className="w-10 h-1 rounded-full bg-gray-200" />
+            <span className="w-10 h-1 rounded-full bg-red-600" />
+          </div>
         </div>
-        <h2 className="text-4xl md:text-5xl font-extrabold text-slate-900">
-          Latest Episodes
-        </h2>
-        <p className="mt-2 text-slate-500 max-w-2xl mx-auto leading-relaxed">
-          Listen to inspiring podcasts, interviews, student voices, cultural
-          discussions, and educational content created to make French learning
-          engaging and accessible.
-        </p>
-        <div className="mt-4 flex justify-center gap-2">
-          <span className="w-10 h-1 rounded-full bg-blue-700" />
-          <span className="w-10 h-1 rounded-full bg-gray-200" />
-          <span className="w-10 h-1 rounded-full bg-red-600" />
-        </div>
-      </div>
 
-      <div className="grid gap-6 md:grid-cols-3">
+        {podcasts.length === 0 ? (
+          <div className="text-center pb-6 text-slate-400 italic">
+            No episodes available yet. Check back soon.
+          </div>
+        ) : (
+        <div className="grid gap-6 md:gap-8 md:grid-cols-3">
         {podcasts.map((podcast) => {
           const isAudio = podcast.mediaType === "audio";
           const isVideo = podcast.mediaType === "video";
@@ -375,26 +403,34 @@ export default function LatestPodcasts() {
           return (
             <article
               key={podcast.id}
-              className="group relative rounded-[2rem] bg-white border border-slate-100 shadow-lg hover:shadow-2xl transition-all duration-500 overflow-hidden flex flex-col"
+              className="group relative rounded-2xl bg-white border border-slate-100 shadow-lg shadow-slate-900/5 hover:shadow-xl hover:shadow-slate-900/10 hover:-translate-y-1 transition-all duration-300 overflow-hidden flex flex-col"
             >
-              <CoverImage src={coverImage} title={podcast.title} />
-
-              <div className="p-6 flex flex-col flex-1">
+              <div className="relative">
+                <CoverImage src={coverImage} title={podcast.title} />
                 <span
-                  className={`inline-block mb-2 px-4 py-1 rounded-full text-xs font-bold tracking-wide ${
+                  className={`absolute top-4 left-4 z-10 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-wider backdrop-blur-md border ${
                     isAudio
-                      ? "bg-blue-50 text-blue-700"
-                      : "bg-red-50 text-red-700"
+                      ? "bg-blue-600/90 text-white border-blue-400/30"
+                      : "bg-red-600/90 text-white border-red-400/30"
                   }`}
                 >
-                  {isAudio ? "Audio Podcast" : "Video Podcast"}
+                  {isAudio ? <Mic size={12} /> : <Video size={12} />}
+                  {isAudio ? "Audio" : "Video"}
                 </span>
+              </div>
 
-                <h3 className="text-xl font-extrabold text-slate-900 mb-2">
+              <div className="p-6 md:p-7 flex flex-col flex-1">
+                <h3 className="text-xl font-serif font-bold text-slate-900 mb-2 group-hover:text-blue-700 transition-colors line-clamp-2">
                   {podcast.title}
                 </h3>
 
-                <p className="text-slate-500 text-sm mb-4 line-clamp-3">
+                {podcast.author && (
+                  <p className="text-xs font-semibold text-blue-600 mb-2 uppercase tracking-wide">
+                    {podcast.author}
+                  </p>
+                )}
+
+                <p className="text-slate-500 text-sm mb-5 line-clamp-3 leading-relaxed">
                   {podcast.description}
                 </p>
 
@@ -437,7 +473,7 @@ export default function LatestPodcasts() {
                 )}
 
                 {isAudio && !audioSrc && (
-                  <div className="mt-auto p-4 rounded-xl bg-slate-50 text-center text-slate-400 text-sm">
+                  <div className="mt-auto p-4 rounded-xl bg-slate-50 border border-slate-100 text-center text-slate-400 text-sm">
                     No audio available
                   </div>
                 )}
@@ -447,7 +483,7 @@ export default function LatestPodcasts() {
                     {!isIframeActive && (
                       <button
                         onClick={() => setActiveIframeId(podcast.id)}
-                        className="w-full flex items-center justify-center gap-3 py-3 rounded-xl font-semibold text-white bg-gradient-to-r from-blue-700 to-red-600 hover:opacity-90 transition"
+                        className={PLAY_BTN}
                       >
                         <Play size={18} />
                         Play Episode
@@ -460,7 +496,7 @@ export default function LatestPodcasts() {
                           src={podcast.videoUrl}
                           title={podcast.title}
                           sandbox="allow-same-origin allow-scripts allow-presentation"
-                          className="w-full h-40 rounded-xl border border-slate-200"
+                          className="w-full h-44 rounded-xl border border-slate-200"
                         />
                         <button
                           onClick={() => setActiveIframeId(null)}
@@ -474,23 +510,27 @@ export default function LatestPodcasts() {
                   </div>
                 )}
 
-                <div className="flex items-center justify-between mt-3 pt-3 border-t border-slate-100 text-xs text-slate-400">
-                  <span>{new Date(podcast.createdAt).toDateString()}</span>
+                <div className="flex items-center gap-2 mt-4 pt-4 border-t border-slate-100 text-xs text-slate-400">
+                  <Calendar size={13} className="shrink-0" />
+                  <span>{formatEpisodeDate(podcast.createdAt)}</span>
                 </div>
               </div>
             </article>
           );
         })}
-      </div>
+        </div>
+        )}
 
-      <div className="w-full flex justify-center items-center mt-6">
-        <button
-          onClick={() => navigate("/podcast")}
-          className="group relative bg-red-600 hover:bg-red-700 text-white px-8 py-3 rounded-2xl font-bold text-lg shadow-xl shadow-red-100 transition-all active:scale-95 flex items-center gap-3"
-        >
-          Explore
-          <ArrowRight className="group-hover:translate-x-1 transition-transform" />
-        </button>
+        <div className="w-full flex justify-center items-center mt-6">
+          <button
+            type="button"
+            onClick={() => navigate("/podcast")}
+            className="group inline-flex items-center gap-3 bg-linear-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 text-white px-8 py-4 rounded-full font-semibold text-sm tracking-wide shadow-lg shadow-red-900/20 transition-all active:scale-95"
+          >
+            Explore all podcasts
+            <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
+          </button>
+        </div>
       </div>
     </section>
   );

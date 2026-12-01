@@ -11,8 +11,9 @@ export default function AboutUs() {
         const res = await fetch(`${CLIENT_KEY}/api/galleries`);
         const data = await res.json();
 
-        const items = Array.isArray(data)? data : data.data || [];
+        const items = Array.isArray(data) ? data : data.data || [];
 
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const found = items.find((item: any) => {
           const slug = (item.slug || "").toLowerCase();
           const purpose = (item.purpose || "").toLowerCase().trim();
@@ -38,15 +39,15 @@ export default function AboutUs() {
           {/* Visual Side */}
           <div className="lg:w-1/2 relative">
             <div className="relative z-10 rounded- overflow-hidden border-8 border-white shadow-2xl">
-              {aboutImg? (
+              {aboutImg ? (
                 <img
                   src={aboutImg}
                   alt="À toi le micro Naija Project"
-                  className="w-full aspect-[4/5] object-cover"
+                  className="w-full aspect-4/5 object-cover"
                   loading="lazy"
                 />
               ) : (
-                <div className="w-full aspect-[4/5] bg-gray-100 animate-pulse" />
+                <div className="w-full aspect-4/5 bg-gray-100 animate-pulse" />
               )}
             </div>
             {/* Decorative element */}
@@ -55,7 +56,7 @@ export default function AboutUs() {
           </div>
 
           {/* Content Side */}
-          <div className="lg:w-1/2 space-y-8" id="about-text" >
+          <div className="lg:w-1/2 space-y-4" id="about-text" >
             <div className="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-black uppercase tracking-widest">
               Digital Initiative
             </div>
@@ -86,7 +87,7 @@ export default function AboutUs() {
               </p>
             </div>
 
-            <div className="space-y-4">
+            <div className="space-y-1">
               <div className="flex gap-4 p-4 rounded-2xl hover:bg-gray-50 transition-colors border border-transparent hover:border-gray-100">
                 <div className="w-12 h-12 rounded-xl bg-blue-600 flex items-center justify-center text-white shrink-0">
                   <Lightbulb size={24} />

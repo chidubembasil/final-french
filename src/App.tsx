@@ -25,12 +25,12 @@ const App: React.FC = () => {
   return (
     <BrowserRouter>
       <ScrollToTop />
-      <SpeechProvider> 
+      <SpeechProvider>
         <Header />
 
         {/* The TTS "speak" function scans everything inside this <main> tag */}
         <main id="main-content" className="min-h-screen">
-          <Routes>          
+          <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/podcast" element={<Podcast />} />
             <Route path="/resource" element={<Pedagogies />} />
@@ -40,11 +40,11 @@ const App: React.FC = () => {
             <Route path="/activities" element={<Activites />} />
             <Route path="*" element={<Home />} />
             <Route path="/worksheet" element={<WorksheetPage />} />
-             <Route path="/worksheet/:slug" element={<WorksheetPage />} />
+            <Route path="/worksheet/:slug" element={<WorksheetPage />} />
             <Route path="/links" element={<ExternalLinksPage />} />
             <Route path="/news/:slug" element={<NewsDetail />} />
-            <Route path="/privacy" element={<PrivacyPolicy />}/>
-            <Route path="/cookies" element={<CookiePolicy />}/>
+            <Route path="/privacy" element={<PrivacyPolicy />} />
+            <Route path="/cookies" element={<CookiePolicy />} />
           </Routes>
         </main>
 

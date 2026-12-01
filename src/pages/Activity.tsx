@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState, useEffect, useMemo, useRef } from "react";
 import {
   ArrowRight,
@@ -11,8 +12,6 @@ import {
   Trophy,
   Volume2,
   Layers,
-  GraduationCap,
-  Users,
   CheckCircle2,
   XCircle,
   Video,
@@ -21,16 +20,18 @@ import {
   Link2,
   ToggleLeft,
   ArrowLeft,
+  Sparkles,
 } from "lucide-react";
 import img1 from "../assets/img/_A1A4707.jpg";
 import img2 from "../assets/img/surprised-schoolboy-with-book.jpg";
 import img3 from "../assets/img/smiling-schoolgirl-with-backpack.jpg";
-import img4 from "../assets/img/medium-shot-senior-man-education-concept.jpg";
+// import img4 from "../assets/img/medium-shot-senior-man-education-concept.jpg";
 import img5 from "../assets/img/pexels-vizito-visitor-management-system-297236022-13323678.jpg"
+import img6 from "../assets/img/adult-educator.jpg";
 
-const childrenBg   = img2;
+const childrenBg = img2;
 const adolescentBg = img3;
-const adultBg      = img4;
+const adultBg = img6;
 
 const a1Bg = "https://images.unsplash.com/photo-1503676260728-1c00da094a0b?w=800&q=80";
 const a2Bg = "https://images.unsplash.com/photo-1427504494785-3a9ca7044f45?w=800&q=80";
@@ -50,7 +51,7 @@ interface TrueFalseQuestion {
   type: "true_false";
   question: string;
   options: string[];
-}  
+}
 interface MatchingQuestion {
   type: "matching";
   question: string;
@@ -94,13 +95,24 @@ type AnyQuestion =
   | ShortAnswerQuestion
   | EssayQuestion;
 
+type DifficultyLevel =
+  | "Beginner (A1)"
+  | "Elementary (A2)"
+  | "Intermediate (B1)"
+  | "Upper Intermediate (B2)";
+
+type ExerciseAudience = "Children" | "Adolescents" | "Adults";
+
+/** Category values from /api/exercise-resources */
+type ResourceCategory = "Adolescents" | "Adults";
+
 interface Exercise {
   id: number;
   title: string;
   description: string;
   exerciseType: string;
-  difficulty: string;
-  audience: string;
+  difficulty: DifficultyLevel;
+  audience: ExerciseAudience;
   mediaUrl?: string;
   publishedAt: string | null;
   content: AnyQuestion[];
@@ -118,8 +130,8 @@ interface H5PContent {
   title: string;
   description: string;
   embedUrl: string;
-  difficulty: string;
-  audience: string;
+  difficulty: DifficultyLevel;
+  category: ResourceCategory;
   embedImage?: string | null;
 }
 
@@ -156,72 +168,177 @@ const isVideoUrl = (url: string) =>
 
 // const cap = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : "");
 
-const DIFFICULTIES = ["Beginner (A1)", "Elementary (A2)", "Intermediate (B1)", "Upper Intermediate (B2)"];
+const DIFFICULTIES: DifficultyLevel[] = [
+  "Beginner (A1)",
+  "Elementary (A2)",
+  "Intermediate (B1)",
+  "Upper Intermediate (B2)",
+];
+
+const EXERCISE_AUDIENCES: ExerciseAudience[] = ["Children", "Adolescents", "Adults"];
 
 const DIFF: Record<string, { bg: string; text: string; border: string; dot: string }> = {
-  "Beginner (A1)":           { bg: "bg-emerald-50", text: "text-emerald-700", border: "border-emerald-200", dot: "bg-emerald-400" },
-  "Elementary (A2)":         { bg: "bg-sky-50",     text: "text-sky-700",     border: "border-sky-200",     dot: "bg-sky-400"     },
-  "Intermediate (B1)":       { bg: "bg-amber-50",   text: "text-amber-700",   border: "border-amber-200",   dot: "bg-amber-400"   },
-  "Upper Intermediate (B2)": { bg: "bg-rose-50",    text: "text-rose-700",    border: "border-rose-200",    dot: "bg-rose-400"    },
+  "Beginner (A1)": { bg: "bg-emerald-50", text: "text-emerald-700", border: "border-emerald-200", dot: "bg-emerald-400" },
+  "Elementary (A2)": { bg: "bg-sky-50", text: "text-sky-700", border: "border-sky-200", dot: "bg-sky-400" },
+  "Intermediate (B1)": { bg: "bg-amber-50", text: "text-amber-700", border: "border-amber-200", dot: "bg-amber-400" },
+  "Upper Intermediate (B2)": { bg: "bg-rose-50", text: "text-rose-700", border: "border-rose-200", dot: "bg-rose-400" },
 };
 
-const AUDIENCE_BACKGROUNDS: Record<string, string> = {
-  "Children":   childrenBg,
-  "Adolescents": adolescentBg,
-  "Adult":      adultBg,
+const AUDIENCE_BACKGROUNDS: Record<ExerciseAudience, string> = {
+  Children: childrenBg,
+  Adolescents: adolescentBg,
+  Adults: adultBg,
 };
 
 const DIFFICULTY_BACKGROUNDS: Record<string, string> = {
-  "Beginner (A1)":           a1Bg,
-  "Elementary (A2)":         a2Bg,
-  "Intermediate (B1)":       b1Bg,
+  "Beginner (A1)": a1Bg,
+  "Elementary (A2)": a2Bg,
+  "Intermediate (B1)": b1Bg,
   "Upper Intermediate (B2)": b2Bg,
 };
 
 const DIFFICULTY_GRADIENTS: Record<string, string> = {
-  "Beginner (A1)":           "from-emerald-900/90 via-emerald-700/50",
-  "Elementary (A2)":         "from-sky-900/90 via-sky-700/50",
-  "Intermediate (B1)":       "from-amber-900/90 via-amber-700/50",
+  "Beginner (A1)": "from-emerald-900/90 via-emerald-700/50",
+  "Elementary (A2)": "from-sky-900/90 via-sky-700/50",
+  "Intermediate (B1)": "from-amber-900/90 via-amber-700/50",
   "Upper Intermediate (B2)": "from-rose-900/90 via-rose-700/50",
 };
 
-// ─────────────────────────────────────────────
-// NORMALISATION HELPERS  ← FIX: robust matching
-// ─────────────────────────────────────────────
-const normalizeAudience = (s?: string): string => {
-  const v = (s || "").toLowerCase().trim();
-  if (v.includes("child") || v.includes("kid") || v.includes("enfant") || v.includes("junior") || v.includes("student") || v.includes("élève")) return "Children";
-  if (v.includes("adolescent") || v.includes("teen") || v.includes("youth") || v.includes("young")) return "Adolescents";
-  if (v.includes("adult") || v.includes("adulte") || v.includes("teacher") || v.includes("professeur")) return "Adult";
-  // numeric fallbacks
-  if (v === "1") return "Children";
-  if (v === "2") return "Adolescents";
-  if (v === "3") return "Adult";
-  return "Children";
+const AUDIENCE_META: Record<ExerciseAudience, { subtitle: string; subtitleClass: string; dot: string }> = {
+  Children: { subtitle: "Fun & playful", subtitleClass: "text-orange-300", dot: "bg-orange-400" },
+  Adolescents: { subtitle: "Engaging & modern", subtitleClass: "text-sky-300", dot: "bg-blue-500" },
+  Adults: { subtitle: "Practical & focused", subtitleClass: "text-amber-200", dot: "bg-slate-400" },
 };
 
-const normalizeDifficulty = (s?: string): string => {
-  const v = (s || "").toLowerCase().trim();
-  if (v.includes("a1") || v.includes("beginner") || v.includes("débutant") || v.includes("debutant")) return "Beginner (A1)";
-  if (v.includes("a2") || v.includes("elementary") || v.includes("élémentaire")) return "Elementary (A2)";
+const LAUNCH_BTN =
+  "w-full py-4 rounded-full font-semibold text-sm text-white bg-linear-to-r from-blue-600 to-red-600 hover:from-blue-500 hover:to-red-500 shadow-md shadow-blue-900/10 transition-all active:scale-95 flex items-center justify-center gap-2";
+const LAUNCH_BTN_LIGHT =
+  "w-full py-4 rounded-full font-semibold text-sm bg-white text-slate-900 hover:bg-orange-50 shadow-md transition-all active:scale-95 flex items-center justify-center gap-2";
+
+function SectionHeader({
+  badge,
+  title,
+  accent,
+  description,
+}: {
+  badge: string;
+  title: string;
+  accent?: string;
+  description?: string;
+}) {
+  return (
+    <div className="text-center max-w-3xl mx-auto mb-10 md:mb-12">
+      <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-orange-50 text-orange-600 text-xs font-bold uppercase tracking-widest mb-5">
+        <Sparkles size={14} />
+        {badge}
+      </div>
+      <h2 className="text-4xl md:text-5xl font-serif font-bold text-slate-900 leading-tight">
+        {title} {accent && <span className="text-blue-700">{accent}</span>}
+      </h2>
+      {description && (
+        <p className="mt-4 text-gray-600 text-lg leading-relaxed">{description}</p>
+      )}
+      <div className="mt-6 flex justify-center gap-2">
+        <span className="w-10 h-1 rounded-full bg-blue-700" />
+        <span className="w-10 h-1 rounded-full bg-gray-200" />
+        <span className="w-10 h-1 rounded-full bg-red-600" />
+      </div>
+    </div>
+  );
+}
+
+function PageNav({
+  page,
+  total,
+  onPrev,
+  onNext,
+}: {
+  page: number;
+  total: number;
+  onPrev: () => void;
+  onNext: () => void;
+}) {
+  if (total <= 1) return null;
+  return (
+    <div className="flex gap-3">
+      <button
+        type="button"
+        aria-label="Previous page"
+        disabled={page === 1}
+        onClick={onPrev}
+        className="w-12 h-12 rounded-full border border-slate-200 bg-white disabled:opacity-30 hover:bg-slate-50 transition-colors flex items-center justify-center shadow-sm"
+      >
+        <ChevronLeft size={22} className="text-slate-600" />
+      </button>
+      <button
+        type="button"
+        aria-label="Next page"
+        disabled={page === total}
+        onClick={onNext}
+        className="w-12 h-12 rounded-full border border-slate-200 bg-white disabled:opacity-30 hover:bg-slate-50 transition-colors flex items-center justify-center shadow-sm"
+      >
+        <ChevronRight size={22} className="text-slate-600" />
+      </button>
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────
+// NORMALISATION HELPERS
+// ─────────────────────────────────────────────
+const isDifficultyLevel = (s: string): s is DifficultyLevel =>
+  (DIFFICULTIES as string[]).includes(s);
+
+const normalizeDifficulty = (s?: string): DifficultyLevel => {
+  const raw = (s || "").trim();
+  if (isDifficultyLevel(raw)) return raw;
+
+  const v = raw.toLowerCase();
   if (v.includes("b2") || v.includes("upper")) return "Upper Intermediate (B2)";
   if (v.includes("b1") || v.includes("intermediate") || v.includes("intermédiaire")) return "Intermediate (B1)";
-  // numeric/code fallbacks
+  if (v.includes("a2") || v.includes("elementary") || v.includes("élémentaire")) return "Elementary (A2)";
+  if (v.includes("a1") || v.includes("beginner") || v.includes("débutant") || v.includes("debutant")) return "Beginner (A1)";
   if (v === "1") return "Beginner (A1)";
   if (v === "2") return "Elementary (A2)";
   if (v === "3") return "Intermediate (B1)";
   if (v === "4") return "Upper Intermediate (B2)";
-  // legacy word fallbacks
   if (v.startsWith("adv")) return "Upper Intermediate (B2)";
   return "Beginner (A1)";
+};
+
+const normalizeExerciseAudience = (s?: string): ExerciseAudience => {
+  const v = (s || "").toLowerCase().trim();
+  if (v === "children" || v === "child") return "Children";
+  if (v === "adolescents" || v === "adolescent") return "Adolescents";
+  if (v === "adults" || v === "adult") return "Adults";
+  if (v.includes("child") || v.includes("kid") || v.includes("enfant") || v.includes("junior") || v.includes("student") || v.includes("élève")) return "Children";
+  if (v.includes("adolescent") || v.includes("teen") || v.includes("youth")) return "Adolescents";
+  if (v.includes("adult") || v.includes("adulte") || v.includes("teacher") || v.includes("professeur")) return "Adults";
+  if (v === "1") return "Children";
+  if (v === "2") return "Adolescents";
+  if (v === "3") return "Adults";
+  return "Children";
+};
+
+const normalizeResourceCategory = (s?: string): ResourceCategory => {
+  const v = (s || "").toLowerCase().trim();
+  if (v === "adolescents" || v === "adolescent" || v.includes("teen") || v.includes("youth")) return "Adolescents";
+  if (v === "adults" || v === "adult" || v.includes("adult") || v.includes("teacher") || v.includes("professeur")) return "Adults";
+  return "Adults";
+};
+
+const resourceMatchesAudience = (category: ResourceCategory, audience: ExerciseAudience | null): boolean => {
+  if (!audience) return true;
+  if (audience === "Children") return false;
+  return category === audience;
 };
 
 const getQType = (q: AnyQuestion) => (q as any).type || "mcq";
 
 function ExTypeIcon({ type }: { type: string }) {
   const t = type?.toLowerCase();
-  if (t === "true_false")   return <ToggleLeft size={32} />;
-  if (t === "matching")     return <Link2 size={32} />;
+  if (t === "true_false") return <ToggleLeft size={32} />;
+  if (t === "matching") return <Link2 size={32} />;
   if (t === "sequencing" || t === "ordering") return <ListOrdered size={32} />;
   if (t === "gap_filling" || t === "fill_in_blank" || t === "short_answer" || t === "essay") return <AlignLeft size={32} />;
   return <Book size={32} />;
@@ -229,9 +346,9 @@ function ExTypeIcon({ type }: { type: string }) {
 
 function EmptyState({ icon, msg }: { icon: React.ReactNode; msg: string }) {
   return (
-    <div className="flex flex-col items-center justify-center py-18 text-center">
-      <div className="w-20 h-20 rounded-2xl bg-gray-100 flex items-center justify-center mb-6">{icon}</div>
-      <p className="text-slate-400 font-bold text-sm">{msg}</p>
+    <div className="flex flex-col items-center justify-center py-16 text-center rounded-2xl border border-slate-100 bg-white shadow-sm">
+      <div className="w-16 h-16 rounded-2xl bg-slate-50 flex items-center justify-center mb-4">{icon}</div>
+      <p className="text-slate-500 text-sm max-w-sm leading-relaxed">{msg}</p>
     </div>
   );
 }
@@ -239,11 +356,11 @@ function EmptyState({ icon, msg }: { icon: React.ReactNode; msg: string }) {
 // ─────────────────────────────────────────────
 // SCORING
 // ─────────────────────────────────────────────
-type ChoiceMap  = Record<number, number[]>;
-type MatchMap   = Record<number, Record<string, string>>;
-type SeqMap     = Record<number, string[]>;
-type TextMap    = Record<number, string>;
-type FibMap     = Record<number, string[]>;
+type ChoiceMap = Record<number, number[]>;
+type MatchMap = Record<number, Record<string, string>>;
+type SeqMap = Record<number, string[]>;
+type TextMap = Record<number, string>;
+type FibMap = Record<number, string[]>;
 
 function calculateQuestionScore(
   q: AnyQuestion, idx: number,
@@ -255,7 +372,7 @@ function calculateQuestionScore(
     const correct = (q as MCQQuestion).correctAnswer;
     const user = choice[idx] || [];
     const isExact = user.length === correct.length && user.every(v => correct.includes(v));
-    return { earned: isExact? 1 : 0, max: 1 };
+    return { earned: isExact ? 1 : 0, max: 1 };
   }
   if (t === "gap_filling") {
     const correct = (text[idx] || "").trim().toLowerCase() === (q as GapFillingQuestion).correctAnswer.trim().toLowerCase();
@@ -306,36 +423,36 @@ function calculateQuestionScore(
 function Activities() {
   const CLIENT_KEY = import.meta.env.VITE_CLIENT_KEY;
   const [exercisesList, setExercisesList] = useState<Exercise[]>([]);
-  const [podcastsMap, setPodcastsMap]     = useState<Record<string, PodcastMedia>>({});
-  const [heroData, setHeroData]           = useState<any>(MOCK_HERO);
-  const [h5pContents, setH5pContents]     = useState<H5PContent[]>([]);
+  const [podcastsMap, setPodcastsMap] = useState<Record<string, PodcastMedia>>({});
+  const [heroData, setHeroData] = useState<any>(MOCK_HERO);
+  const [h5pContents, setH5pContents] = useState<H5PContent[]>([]);
 
-  const [selectedEx,  setSelectedEx]  = useState<Exercise | null>(null);
+  const [selectedEx, setSelectedEx] = useState<Exercise | null>(null);
   const [selectedH5P, setSelectedH5P] = useState<H5PContent | null>(null);
-  const [modalStage,  setModalStage]  = useState<"info" | "test" | "result">("info");
-  const [loading, setLoading]         = useState(true);
+  const [modalStage, setModalStage] = useState<"info" | "test" | "result">("info");
+  const [loading, setLoading] = useState(true);
   const [exerciseLoading, setExerciseLoading] = useState(false);
 
-  const [currentView, setCurrentView]             = useState<"main" | "difficulty" | "exercises">("main");
-  const [selectedAudience, setSelectedAudience]   = useState<string | null>(null);
-  const [selectedDifficulty, setSelectedDifficulty] = useState<string | null>(null);
+  const [currentView, setCurrentView] = useState<"main" | "difficulty" | "exercises">("main");
+  const [selectedAudience, setSelectedAudience] = useState<ExerciseAudience | null>(null);
+  const [selectedDifficulty, setSelectedDifficulty] = useState<DifficultyLevel | null>(null);
 
   const [searchQuery, setSearchQuery] = useState("");
 
-  const [mcqPage,  setMcqPage]  = useState(1);
-  const [h5pPage,  setH5pPage]  = useState(1);
+  const [mcqPage, setMcqPage] = useState(1);
+  const [h5pPage, setH5pPage] = useState(1);
   const [testPage, setTestPage] = useState(0);
 
   const [choiceAnswers, setChoiceAnswers] = useState<ChoiceMap>({});
-  const [matchAnswers,  setMatchAnswers]  = useState<MatchMap>({});
-  const [seqAnswers,    setSeqAnswers]    = useState<SeqMap>({});
-  const [textAnswers,   setTextAnswers]   = useState<TextMap>({});
-  const [fibAnswers,    setFibAnswers]    = useState<FibMap>({});
+  const [matchAnswers, setMatchAnswers] = useState<MatchMap>({});
+  const [seqAnswers, setSeqAnswers] = useState<SeqMap>({});
+  const [textAnswers, setTextAnswers] = useState<TextMap>({});
+  const [fibAnswers, setFibAnswers] = useState<FibMap>({});
 
-  const modalScrollRef    = useRef<HTMLDivElement>(null);
-  const exercisesTopRef   = useRef<HTMLDivElement>(null);
+  const modalScrollRef = useRef<HTMLDivElement>(null);
+  const exercisesTopRef = useRef<HTMLDivElement>(null);
   const ITEMS_PP = 6;
-  const Q_PP     = 3;
+  const Q_PP = 3;
 
   const audioRef = useRef<HTMLAudioElement>(null);
   const [audioPlaying, setAudioPlaying] = useState(false);
@@ -399,7 +516,7 @@ function Activities() {
         if (rawExList.length > 0) {
           console.log("First exercise sample:", rawExList[0]);
           const firstData = rawExList[0].attributes || rawExList[0];
-          console.log("First exercise fields — audience:", firstData.audience, "| difficulty:", firstData.difficulty);
+          console.log("First exercise fields — audience:", firstData.audience, "| difficulty:", firstData.difficultyLevel || firstData.difficulty);
         }
         console.groupEnd();
 
@@ -438,15 +555,15 @@ function Activities() {
             const t = q.type || "mcq";
             if (t === "mcq" || t === "true_false") {
               let ca = q.correctAnswer;
-              ca = Array.isArray(ca)? ca.map(Number) : [Number(ca)];
-              if (!q.type && ca[0] >= 1) ca = [ca[0]-1]; // legacy 1-based fix
-              return {...q, correctAnswer: ca };
+              ca = Array.isArray(ca) ? ca.map(Number) : [Number(ca)];
+              if (!q.type && ca[0] >= 1) ca = [ca[0] - 1]; // legacy 1-based fix
+              return { ...q, correctAnswer: ca };
             }
             return q;
           });
 
-          const aud  = normalizeAudience(data.audience);
-          const diff = normalizeDifficulty(data.difficulty);
+          const aud = normalizeExerciseAudience(data.audience);
+          const diff = normalizeDifficulty(data.difficultyLevel || data.difficulty);
 
           tempEx.push({
             id: item.id,
@@ -481,8 +598,8 @@ function Activities() {
             title: data.title || "Interactive Exercise",
             description: data.description || "",
             embedUrl,
-            difficulty: normalizeDifficulty(data.difficulty || data.level),
-            audience: normalizeAudience(data.audience || data.category),
+            difficulty: normalizeDifficulty(data.difficulty || data.level || data.difficultyLevel),
+            category: normalizeResourceCategory(data.category || data.audience),
             embedImage: data.embedImage || null,
           });
         });
@@ -520,7 +637,7 @@ function Activities() {
       );
     }
     return exercisesList.filter(ex =>
-      (selectedAudience   ? ex.audience   === selectedAudience   : true) &&
+      (selectedAudience ? ex.audience === selectedAudience : true) &&
       (selectedDifficulty ? ex.difficulty === selectedDifficulty : true)
     );
   }, [exercisesList, searchQuery, selectedAudience, selectedDifficulty]);
@@ -530,20 +647,20 @@ function Activities() {
   const filteredH5P = useMemo(() => {
     if (searchQuery.trim().length > 0) {
       const q = searchQuery.toLowerCase();
-      return h5pContents.filter(h => 
-        h.title?.toLowerCase().includes(q) || 
+      return h5pContents.filter(h =>
+        h.title?.toLowerCase().includes(q) ||
         h.description?.toLowerCase().includes(q)
       );
     }
     return h5pContents.filter(h =>
-      (selectedAudience   ? h.audience   === selectedAudience   : true) &&
+      resourceMatchesAudience(h.category, selectedAudience) &&
       (selectedDifficulty ? h.difficulty === selectedDifficulty : true)
     );
   }, [h5pContents, searchQuery, selectedAudience, selectedDifficulty]);
 
-  const currentEx  = filteredEx.slice((mcqPage  - 1) * ITEMS_PP, mcqPage  * ITEMS_PP);
-  const currentH5P = filteredH5P.slice((h5pPage - 1) * ITEMS_PP, h5pPage  * ITEMS_PP);
-  const totalMcqPg = Math.ceil(filteredEx.length  / ITEMS_PP);
+  const currentEx = filteredEx.slice((mcqPage - 1) * ITEMS_PP, mcqPage * ITEMS_PP);
+  const currentH5P = filteredH5P.slice((h5pPage - 1) * ITEMS_PP, h5pPage * ITEMS_PP);
+  const totalMcqPg = Math.ceil(filteredEx.length / ITEMS_PP);
   const totalH5pPg = Math.ceil(filteredH5P.length / ITEMS_PP);
 
   const { totalScore, maxScore } = useMemo(() => {
@@ -553,7 +670,7 @@ function Activities() {
     selectedEx.content.forEach((q, i) => {
       const result = calculateQuestionScore(q, i, choiceAnswers, matchAnswers, seqAnswers, textAnswers, fibAnswers);
       totalEarned += result.earned;
-      totalMax    += result.max;
+      totalMax += result.max;
     });
     return { totalScore: totalEarned, maxScore: totalMax };
   }, [selectedEx, modalStage, choiceAnswers, matchAnswers, seqAnswers, textAnswers, fibAnswers]);
@@ -571,7 +688,7 @@ function Activities() {
     setTimeout(() => setExerciseLoading(false), 400);
   };
 
-  const handleAudienceSelect = (audience: string) => {
+  const handleAudienceSelect = (audience: ExerciseAudience) => {
     setSelectedAudience(audience);
     setCurrentView("difficulty");
     setSelectedDifficulty(null);
@@ -579,7 +696,7 @@ function Activities() {
     setH5pPage(1);
   };
 
-  const handleDifficultySelect = (difficulty: string) => {
+  const handleDifficultySelect = (difficulty: DifficultyLevel) => {
     setSelectedDifficulty(difficulty);
     setCurrentView("exercises");
     setMcqPage(1);
@@ -598,47 +715,64 @@ function Activities() {
     setSelectedDifficulty(null);
   };
 
-  const pageQs   = selectedEx ? selectedEx.content.slice(testPage * Q_PP, (testPage + 1) * Q_PP) : [];
+  const pageQs = selectedEx ? selectedEx.content.slice(testPage * Q_PP, (testPage + 1) * Q_PP) : [];
   const totalPgs = selectedEx ? Math.ceil(selectedEx.content.length / Q_PP) : 1;
   const isLastPg = selectedEx ? (testPage + 1) * Q_PP >= selectedEx.content.length : false;
 
   if (loading) return (
-    <div className="h-screen w-full flex flex-col items-center justify-center bg-white">
-      <Loader2 className="animate-spin text-blue-600 mb-4" size={40} />
-      <p className="font-black uppercase tracking-widest text-slate-400">Syncing Workspace...</p>
+    <div className="h-screen w-full flex flex-col items-center justify-center bg-slate-950 gap-4">
+      <div className="relative">
+        <div className="w-14 h-14 rounded-full border-2 border-white/10" />
+        <div className="absolute inset-0 w-14 h-14 rounded-full border-2 border-transparent border-t-blue-500 border-r-red-500 animate-spin" />
+      </div>
+      <p className="text-white/40 text-sm font-medium tracking-[0.25em] uppercase">Loading exercises</p>
     </div>
   );
 
   return (
-    <main className="pt-20 bg-[#fcfaf8] min-h-screen w-full overflow-y-auto">
+    <main className="bg-slate-50 scroll-smooth min-h-screen w-full overflow-y-auto">
 
       {/* HERO */}
-      <div className="relative w-full h-[90dvh] overflow-hidden bg-slate-900">
-        <img src={heroData?.mediaUrl || MOCK_HERO.mediaUrl}  className="absolute inset-0 w-full h-full object-cover z-0 opacity-70" alt="Hero" />
-        <div className="absolute inset-0 z-10 bg-gradient-to-br from-red-600/80 via-transparent to-blue-900/90" />
-        <div className="relative z-20 w-full h-full flex flex-col items-start justify-center px-6 md:px-16 gap-5">
-          <div className="flex items-center gap-2 px-4 py-2 text-white bg-white/20 backdrop-blur-md border border-white/30 rounded-3xl">
-            <Book size={17} />
-            <p className="text-sm font-medium uppercase tracking-widest">À toi le micro</p>
+      <div className="home-hero relative w-full h-dvh min-h-[600px] overflow-hidden bg-slate-950">
+        <img
+          src={heroData?.mediaUrl || MOCK_HERO.mediaUrl}
+          alt={heroData?.title || MOCK_HERO.title}
+          className="home-hero__image absolute inset-0 w-full h-full object-cover"
+        />
+        <div className="absolute inset-0 bg-linear-to-t from-slate-950 via-slate-950/50 to-slate-900/20 z-1" />
+        <div className="absolute inset-0 bg-linear-to-r from-slate-950/80 via-transparent to-transparent z-2" />
+
+        <div className="absolute inset-0 flex flex-col justify-end pb-28 md:pb-32 px-6 md:px-16 lg:px-24 z-10">
+          <div className="max-w-4xl">
+            <div className="flex items-center gap-3 mb-6">
+              <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-white/90 text-xs font-semibold tracking-widest">
+                <Sparkles size={12} className="text-orange-400" />
+                À toi le micro, Naija
+              </span>
+            </div>
+            <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-serif font-bold text-white leading-[1.05] tracking-tight">
+              {heroData?.title || MOCK_HERO.title}
+            </h1>
+            <p className="text-white/75 mt-5 max-w-2xl text-base md:text-lg leading-relaxed font-light">
+              {heroData?.description || MOCK_HERO.description}
+            </p>
           </div>
-          <h1 className="text-white text-5xl md:text-7xl font-bold font-serif max-w-3xl leading-tight">{heroData?.title || MOCK_HERO.title}</h1>
-          <p className="text-white/90 text-lg md:text-xl max-w-xl leading-relaxed">{heroData?.description || MOCK_HERO.description}</p>
         </div>
       </div>
 
-      <section className="py-10 px-6 md:px-12 max-w-7xl mx-auto" ref={exercisesTopRef}>
+      <section className="py-12 md:py-16 px-6 max-w-7xl mx-auto" ref={exercisesTopRef}>
 
         {/* GLOBAL SEARCH */}
-        <div className="mb-7">
-          <div className="bg-white p-8 rounded-2xl shadow-sm border border-gray-100 max-w-3xl mx-auto">
+        <div className="mb-10 md:mb-12">
+          <div className="bg-white p-2 rounded-full shadow-lg shadow-slate-900/5 border border-slate-100 max-w-3xl mx-auto">
             <div className="relative">
-              <Search className="absolute left-6 top-1/2 -translate-y-1/2 text-gray-400" size={22} />
+              <Search className="absolute left-6 top-1/2 -translate-y-1/2 text-slate-400" size={20} />
               <input
                 type="text"
                 placeholder="Search all exercises and activities..."
-                className="w-full pl-14 pr-6 py-5 rounded-full bg-gray-50 outline-none text-base font-medium"
+                className="w-full pl-14 pr-6 py-4 rounded-full bg-slate-50 outline-none text-base text-slate-700 placeholder:text-slate-400"
                 value={searchQuery}
-                onChange={e => { setSearchQuery(e.target.value); }}
+                onChange={(e) => { setSearchQuery(e.target.value); }}
               />
             </div>
           </div>
@@ -648,13 +782,12 @@ function Activities() {
         {/* ── SEARCH RESULTS ── */}
         {searchQuery.trim().length > 0 && (
           <div className="mb-20">
-            <div className="text-center mb-10">
-              <h2 className="text-3xl font-black text-slate-900 mb-2 tracking-tight">Search Results</h2>
-              <p className="text-slate-400 font-bold uppercase tracking-[0.3em]">
-                {filteredEx.length + filteredH5P.length} result{filteredEx.length + filteredH5P.length !== 1 ? "s" : ""} found
-              </p>
-            </div>
-            
+            <SectionHeader
+              badge="Search"
+              title="Results"
+              description={`${filteredEx.length + filteredH5P.length} result${filteredEx.length + filteredH5P.length !== 1 ? "s" : ""} found`}
+            />
+
             {filteredEx.length === 0 && filteredH5P.length === 0 ? (
               <EmptyState icon={<Book size={32} className="text-gray-300" />} msg="No exercises or interactive modules match your search." />
             ) : (
@@ -667,21 +800,21 @@ function Activities() {
                       {filteredEx.map(ex => {
                         const dc = DIFF[ex.difficulty] || DIFF["Beginner (A1)"];
                         return (
-                          <div key={ex.id} className="group bg-white rounded-2xl p-8 border border-gray-100 shadow-sm hover:shadow-2xl hover:-translate-y-2 transition-all overflow-hidden flex flex-col">
-                            <div className="flex justify-between items-start mb-6">
-                              <div className="w-14 h-14 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center group-hover:bg-blue-600 group-hover:text-white transition-all shadow-inner">
-                                {ex.podcastId ? <Volume2 size={28} /> : <ExTypeIcon type={ex.exerciseType} />}
+                          <div key={ex.id} className="group bg-white rounded-2xl p-6 md:p-8 border border-slate-100 shadow-lg shadow-slate-900/5 hover:shadow-xl hover:-translate-y-1 transition-all overflow-hidden flex flex-col">
+                            <div className="flex justify-between items-start mb-5">
+                              <div className="w-12 h-12 rounded-xl bg-linear-to-br from-blue-600 to-blue-700 text-white flex items-center justify-center shadow-lg group-hover:scale-105 transition-transform">
+                                {ex.podcastId ? <Volume2 size={22} /> : <ExTypeIcon type={ex.exerciseType} />}
                               </div>
-                              <span className={`text-xs font-black uppercase px-3 py-1.5 rounded-xl border ${dc.bg} ${dc.text} ${dc.border}`}>{ex.exerciseType.replace(/_/g," ")}</span>
+                              <span className={`text-[10px] font-bold uppercase px-3 py-1.5 rounded-full border ${dc.bg} ${dc.text} ${dc.border}`}>{ex.exerciseType.replace(/_/g, " ")}</span>
                             </div>
-                            <h3 className="text-xl font-black text-slate-800 mb-3 group-hover:text-blue-600 transition-colors tracking-tight">{ex.title}</h3>
-                            <p className="text-gray-500 text-sm line-clamp-3 mb-8 leading-relaxed font-medium">{ex.description}</p>
+                            <h3 className="text-lg font-serif font-bold text-slate-900 mb-2 group-hover:text-blue-700 transition-colors">{ex.title}</h3>
+                            <p className="text-slate-500 text-sm line-clamp-3 mb-6 leading-relaxed">{ex.description}</p>
                             <div className="mt-auto">
-                              <div className="flex items-center justify-between pt-6 border-t border-gray-50 mb-6">
-                                <span className={`flex items-center gap-2 text-xs font-black uppercase tracking-widest ${dc.text}`}><span className={`w-2 h-2 rounded-full ${dc.dot}`} />{ex.difficulty}</span>
-                                <span className="flex items-center gap-2 text-xs font-black text-gray-400 uppercase tracking-widest"><Layers size={14} />{ex.audience}</span>
+                              <div className="flex items-center justify-between pt-4 border-t border-slate-100 mb-5">
+                                <span className={`flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider ${dc.text}`}><span className={`w-2 h-2 rounded-full ${dc.dot}`} />{ex.difficulty}</span>
+                                <span className="flex items-center gap-2 text-[10px] font-bold text-slate-400 uppercase tracking-wider"><Layers size={12} />{ex.audience}</span>
                               </div>
-                              <button onClick={() => resetModal(ex)} className="w-full py-5 bg-slate-900 text-white rounded-2xl text-xs font-black uppercase tracking-[0.2em] flex items-center justify-center gap-3 hover:bg-blue-600 hover:shadow-xl hover:shadow-blue-200 transition-all active:scale-95">
+                              <button type="button" onClick={() => resetModal(ex)} className={LAUNCH_BTN}>
                                 {ex.podcastId ? "Listen & Solve" : "Launch Exercise"} <ArrowRight size={16} />
                               </button>
                             </div>
@@ -701,14 +834,14 @@ function Activities() {
                         const dc = DIFF[h5p.difficulty] || DIFF["Beginner (A1)"];
                         const bgImage = getCardBackground(h5p.embedImage);
                         return (
-                          <div key={h5p.id} className="group relative bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-2xl hover:-translate-y-2 transition-all cursor-pointer overflow-hidden flex flex-col" onClick={() => setSelectedH5P(h5p)}>
+                          <div key={h5p.id} className="group relative bg-white rounded-2xl border border-slate-100 shadow-lg shadow-slate-900/5 hover:shadow-xl hover:-translate-y-1 transition-all cursor-pointer overflow-hidden flex flex-col min-h-[300px]" onClick={() => setSelectedH5P(h5p)}>
                             {bgImage ? (
                               <>
                                 <div className="absolute inset-0 bg-cover bg-center transition-transform duration-500 group-hover:scale-110" style={{ backgroundImage: `url(${bgImage})` }} />
-                                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/50 to-black/20 group-hover:from-black/90 transition-all duration-300" />
+                                <div className="absolute inset-0 bg-linear-to-t from-black/85 via-black/50 to-black/20 group-hover:from-black/90 transition-all duration-300" />
                               </>
                             ) : (
-                              <div className="absolute inset-0 bg-gradient-to-br from-purple-50 to-purple-100" />
+                              <div className="absolute inset-0 bg-linear-to-br from-purple-50 to-purple-100" />
                             )}
                             <div className="relative z-10 p-8 flex flex-col h-full">
                               <div className="flex justify-between items-start mb-6">
@@ -723,7 +856,7 @@ function Activities() {
                                 <span className={`w-2 h-2 rounded-full ${bgImage ? "bg-white" : dc.dot}`} />
                                 <span className={bgImage ? "text-white" : dc.text}>{h5p.difficulty}</span>
                                 <span className={bgImage ? "text-white/50" : "text-gray-300"}>·</span>
-                                <span className={bgImage ? "text-white/70" : "text-gray-400"}>{h5p.audience}</span>
+                                <span className={bgImage ? "text-white/70" : "text-gray-400"}>{h5p.category}</span>
                               </div>
                             </div>
                           </div>
@@ -742,43 +875,56 @@ function Activities() {
         ════════════════════════════════════════════════════════ */}
         {!searchQuery.trim() && currentView === "main" && (
           <div>
-            <div className="text-center mb-8">
-              <h2 className="text-4xl font-black text-slate-900 mb-4 tracking-tight">Select Exercise</h2>
-              <p className="text-slate-400 font-bold uppercase tracking-[0.3em]">Choose your category to begin</p>
-            </div>
+            <SectionHeader
+              badge="Get started"
+              title="Select"
+              accent="Audience"
+              description="Choose your category to begin exploring exercises and interactive modules."
+            />
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-6xl mx-auto">
-              {(["Children", "Adolescents", "Adult"] as const).map((audience) => {
-                const icons: Record<string, React.ReactNode> = {
-                  Children:   <GraduationCap size={32} className="text-white" />,
-                  Adolescents: <Users size={32} className="text-white" />,
-                  Adult:      <GraduationCap size={32} className="text-white" />,
-                };
-                const subtitles: Record<string, string> = {
-                  Children:   "Fun exercises designed for young learners",
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8 max-w-6xl mx-auto">
+              {EXERCISE_AUDIENCES.map((audience) => {
+                const meta = AUDIENCE_META[audience];
+                const subtitles: Record<ExerciseAudience, string> = {
+                  Children: "Fun exercises designed for young learners",
                   Adolescents: "Exercises tailored for teens & youth",
-                  Adult:      "Advanced exercises for adult learners",
+                  Adults: "Advanced exercises for adult learners",
                 };
-                const count = exercisesList.filter(e => e.audience === audience).length;
+                const count =
+                  exercisesList.filter((e) => e.audience === audience).length +
+                  h5pContents.filter((h) => resourceMatchesAudience(h.category, audience)).length;
                 return (
                   <button
                     key={audience}
+                    type="button"
                     onClick={() => handleAudienceSelect(audience)}
-                    className="group relative h-80 rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl hover:-translate-y-2 transition-all duration-300 text-left"
+                    className="group relative min-h-[320px] rounded-2xl overflow-hidden border border-slate-100 shadow-lg shadow-slate-900/5 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 text-left"
                   >
-                    <div className="absolute inset-0 bg-cover bg-center transition-transform duration-500 group-hover:scale-110"
-                      style={{ backgroundImage: `url(${AUDIENCE_BACKGROUNDS[audience]})` }} />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent group-hover:from-black/90 transition-all duration-300" />
-                    <div className="relative z-10 h-full flex flex-col justify-end p-10">
-                      <div className="w-16 h-16 rounded-2xl bg-white/20 backdrop-blur-md flex items-center justify-center mb-4 group-hover:bg-white/30 transition-all">
-                        {icons[audience]}
+                    <img
+                      src={AUDIENCE_BACKGROUNDS[audience]}
+                      alt={audience}
+                      className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      loading="lazy"
+                    />
+                    <div className="absolute inset-0 bg-linear-to-t from-slate-950 via-slate-950/55 to-slate-900/20" />
+                    <div className="relative z-10 flex h-full flex-col justify-end p-6 md:p-7">
+                      <div className="flex items-center justify-between mb-3">
+                        <span className={`text-xs font-bold tracking-[0.2em] uppercase ${meta.subtitleClass}`}>
+                          {meta.subtitle}
+                        </span>
+                        <span className={`w-2 h-2 rounded-full ${meta.dot}`} />
                       </div>
-                      <h3 className="text-3xl font-black text-white mb-1">{audience}</h3>
-                      <p className="text-white/80 font-medium mb-1">{subtitles[audience]}</p>
-                      {count > 0 && <p className="text-white/50 text-xs font-bold mb-3">{count} exercise{count !== 1 ? "s" : ""}</p>}
-                      <div className="flex items-center gap-2 text-white text-xs font-black uppercase tracking-widest">
-                        Get Started <ArrowRight size={16} className="group-hover:translate-x-1 transition-transform" />
-                      </div>
+                      <h3 className="text-2xl font-serif font-bold text-white mb-2">{audience}</h3>
+                      <p className="text-white/75 text-sm leading-relaxed">{subtitles[audience]}</p>
+                      {count > 0 && (
+                        <p className="text-white/50 text-xs font-semibold mt-2">
+                          {count} exercise{count !== 1 ? "s" : ""}
+                        </p>
+                      )}
+                      <span className="inline-flex items-center gap-1.5 mt-4 text-sm font-semibold text-white opacity-0 group-hover:opacity-100 transition-opacity">
+                        Get started
+                        <ArrowRight size={14} className="group-hover:translate-x-0.5 transition-transform" />
+                      </span>
                     </div>
                   </button>
                 );
@@ -791,57 +937,74 @@ function Activities() {
             VIEW 2: DIFFICULTY SELECTION
         ════════════════════════════════════════════════════════ */}
         {!searchQuery.trim() && currentView === "difficulty" && selectedAudience && (
-          <div className="space-y-16">
-            <button onClick={handleBackToMain} className="flex items-center gap-3 text-slate-500 hover:text-slate-900 font-bold text-sm uppercase tracking-widest transition-colors group">
-              <div className="p-3 rounded-2xl bg-gray-100 group-hover:bg-gray-200 transition-colors"><ArrowLeft size={20} /></div>
-              <span>Back to Categories</span>
+          <div className="space-y-10">
+            <button
+              type="button"
+              onClick={handleBackToMain}
+              className="inline-flex items-center gap-3 text-slate-500 hover:text-slate-900 font-semibold text-sm transition-colors group"
+            >
+              <span className="w-10 h-10 rounded-full bg-white border border-slate-200 flex items-center justify-center group-hover:bg-slate-50 shadow-sm">
+                <ArrowLeft size={18} />
+              </span>
+              Back to categories
             </button>
 
-            <div className="text-center">
-              <h2 className="text-4xl font-black text-slate-900 mb-2 tracking-tight">{selectedAudience}</h2>
-              <p className="text-slate-400 font-bold uppercase tracking-[0.3em]">Select difficulty level</p>
-            </div>
+            <SectionHeader
+              badge={selectedAudience}
+              title="Select"
+              accent="Level"
+              description="Choose a CEFR difficulty level to browse exercises."
+            />
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 max-w-7xl mx-auto">
               {DIFFICULTIES.map((difficulty) => {
-                const bgImage  = DIFFICULTY_BACKGROUNDS[difficulty];
+                const bgImage = DIFFICULTY_BACKGROUNDS[difficulty];
                 const gradient = DIFFICULTY_GRADIENTS[difficulty];
-                const dc       = DIFF[difficulty];
-                const count    = exercisesList.filter(e => e.audience === selectedAudience && e.difficulty === difficulty).length;
-                const h5pCount = h5pContents.filter(h => h.audience === selectedAudience && h.difficulty === difficulty).length;
-                const total    = count + h5pCount;
+                const dc = DIFF[difficulty];
+                const count = exercisesList.filter(e => e.audience === selectedAudience && e.difficulty === difficulty).length;
+                const h5pCount = h5pContents.filter(
+                  h => resourceMatchesAudience(h.category, selectedAudience) && h.difficulty === difficulty
+                ).length;
+                const total = count + h5pCount;
 
                 const descriptions: Record<string, string> = {
-                  "Beginner (A1)":           "Start from the very basics",
-                  "Elementary (A2)":         "Build everyday vocabulary & phrases",
-                  "Intermediate (B1)":       "Express yourself with confidence",
+                  "Beginner (A1)": "Start from the very basics",
+                  "Elementary (A2)": "Build everyday vocabulary & phrases",
+                  "Intermediate (B1)": "Express yourself with confidence",
                   "Upper Intermediate (B2)": "Master complex language skills",
                 };
 
                 return (
                   <button
                     key={difficulty}
+                    type="button"
                     onClick={() => handleDifficultySelect(difficulty)}
-                    className="group relative h-72 rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl hover:-translate-y-2 transition-all duration-300 text-left"
+                    className="group relative min-h-[260px] rounded-2xl overflow-hidden border border-slate-100 shadow-lg shadow-slate-900/5 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 text-left"
                   >
-                    <div className="absolute inset-0 bg-cover bg-center transition-transform duration-500 group-hover:scale-110"
-                      style={{ backgroundImage: `url(${bgImage})` }} />
-                    <div className={`absolute inset-0 bg-gradient-to-t ${gradient} to-transparent opacity-85 group-hover:opacity-95 transition-all duration-300`} />
-                    <div className="relative z-10 h-full flex flex-col justify-end p-7">
-                      <div className="w-12 h-12 rounded-xl bg-white/20 backdrop-blur-md flex items-center justify-center mb-3 group-hover:bg-white/30 transition-all">
-                        <Book size={22} className="text-white" />
-                      </div>
-                      <span className={`self-start text-xs font-black uppercase px-2.5 py-1 rounded-lg mb-2 ${dc.bg} ${dc.text} ${dc.border} border`}>
+                    <img
+                      src={bgImage}
+                      alt={difficulty}
+                      className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      loading="lazy"
+                    />
+                    <div className={`absolute inset-0 bg-linear-to-t ${gradient} to-slate-950/30`} />
+                    <div className="relative z-10 h-full flex flex-col justify-end p-6">
+                      <span className={`self-start text-[10px] font-bold uppercase px-3 py-1 rounded-full mb-2 ${dc.bg} ${dc.text} border ${dc.border}`}>
                         {difficulty.match(/\((.*?)\)/)?.[1]}
                       </span>
-                      <h3 className="text-xl font-black text-white mb-1 leading-tight">
+                      <h3 className="text-xl font-serif font-bold text-white mb-1 leading-tight">
                         {difficulty.replace(/\s*\(.*?\)/, "")}
                       </h3>
-                      <p className="text-white/70 text-xs font-medium mb-1">{descriptions[difficulty]}</p>
-                      {total > 0 && <p className="text-white/50 text-xs font-bold mb-2">{total} item{total !== 1 ? "s" : ""}</p>}
-                      <div className="flex items-center gap-2 text-white text-xs font-black uppercase tracking-widest">
-                        Explore <ArrowRight size={12} className="group-hover:translate-x-1 transition-transform" />
-                      </div>
+                      <p className="text-white/75 text-xs leading-relaxed mb-1">{descriptions[difficulty]}</p>
+                      {total > 0 && (
+                        <p className="text-white/50 text-xs font-semibold mb-2">
+                          {total} item{total !== 1 ? "s" : ""}
+                        </p>
+                      )}
+                      <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-white opacity-0 group-hover:opacity-100 transition-opacity">
+                        Explore
+                        <ArrowRight size={14} className="group-hover:translate-x-0.5 transition-transform" />
+                      </span>
                     </div>
                   </button>
                 );
@@ -856,37 +1019,41 @@ function Activities() {
             div and placed as a sibling section BELOW it.
         ════════════════════════════════════════════════════════ */}
         {!searchQuery.trim() && currentView === "exercises" && selectedAudience && selectedDifficulty && (
-          <div className="space-y-16">
-            {/* Breadcrumb + back */}
+          <div className="space-y-12">
             <div className="flex flex-col gap-6">
-              <button onClick={handleBackToDifficulty} className="flex items-center gap-3 text-slate-500 hover:text-slate-900 font-bold text-sm uppercase tracking-widest transition-colors group w-fit">
-                <div className="p-3 rounded-2xl bg-gray-100 group-hover:bg-gray-200 transition-colors"><ArrowLeft size={20} /></div>
-                <span>Back to Difficulty</span>
+              <button
+                type="button"
+                onClick={handleBackToDifficulty}
+                className="inline-flex items-center gap-3 text-slate-500 hover:text-slate-900 font-semibold text-sm transition-colors group w-fit"
+              >
+                <span className="w-10 h-10 rounded-full bg-white border border-slate-200 flex items-center justify-center group-hover:bg-slate-50 shadow-sm">
+                  <ArrowLeft size={18} />
+                </span>
+                Back to difficulty
               </button>
-              <div className="flex items-center gap-4 text-xs font-black uppercase tracking-widest">
-                <span className="text-slate-400">{selectedAudience}</span>
-                <ChevronRight size={14} className="text-slate-300" />
-                <span className="text-slate-400">{selectedDifficulty}</span>
-                <ChevronRight size={14} className="text-slate-300" />
-                <span className="text-blue-600">Exercises</span>
+              <div className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
+                <span className="px-3 py-1 rounded-full bg-white border border-slate-100">{selectedAudience}</span>
+                <ChevronRight size={14} />
+                <span className="px-3 py-1 rounded-full bg-white border border-slate-100">{selectedDifficulty}</span>
+                <ChevronRight size={14} />
+                <span className="px-3 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-100">Exercises</span>
               </div>
             </div>
 
-            {/* ── LANGUAGE EXERCISES ── */}
             <div>
-              <div className="flex justify-between items-end mb-8">
+              <div className="flex flex-col sm:flex-row sm:justify-between sm:items-end gap-4 mb-8">
                 <div>
-                  <h2 className="text-3xl font-black text-slate-900 mb-2 tracking-tight">Language Exercises</h2>
-                  <p className="text-slate-400 font-bold uppercase text-xs tracking-[0.3em]">
-                    Skill Evaluation · {filteredEx.length} exercise{filteredEx.length !== 1 ? "s" : ""}
+                  <h2 className="text-3xl font-serif font-bold text-slate-900 mb-2">Language Exercises</h2>
+                  <p className="text-slate-500 text-sm">
+                    {filteredEx.length} exercise{filteredEx.length !== 1 ? "s" : ""} available
                   </p>
                 </div>
-                {totalMcqPg > 1 && (
-                  <div className="flex gap-3">
-                    <button aria-label="Prev" disabled={mcqPage === 1}          onClick={() => setMcqPage(p => p - 1)} className="p-4 rounded-2xl bg-white border border-gray-100 disabled:opacity-20 hover:bg-gray-50"><ChevronLeft  size={24} /></button>
-                    <button aria-label="Next" disabled={mcqPage === totalMcqPg} onClick={() => setMcqPage(p => p + 1)} className="p-4 rounded-2xl bg-white border border-gray-100 disabled:opacity-20 hover:bg-gray-50"><ChevronRight size={24} /></button>
-                  </div>
-                )}
+                <PageNav
+                  page={mcqPage}
+                  total={totalMcqPg}
+                  onPrev={() => setMcqPage((p) => p - 1)}
+                  onNext={() => setMcqPage((p) => p + 1)}
+                />
               </div>
 
               {currentEx.length === 0 ? (
@@ -894,24 +1061,24 @@ function Activities() {
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                   {currentEx.map(ex => {
-                    const dc      = DIFF[ex.difficulty] || DIFF["Beginner (A1)"];
+                    const dc = DIFF[ex.difficulty] || DIFF["Beginner (A1)"];
                     const bgImage = getCardBackground(ex.mediaUrl);
                     return (
-                      <div key={ex.id} className="group relative bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-2xl hover:-translate-y-2 transition-all overflow-hidden flex flex-col">
+                      <div key={ex.id} className="group relative bg-white rounded-2xl border border-slate-100 shadow-lg shadow-slate-900/5 hover:shadow-xl hover:-translate-y-1 transition-all overflow-hidden flex flex-col min-h-[320px]">
                         {bgImage ? (
                           <>
                             <div className="absolute inset-0 bg-cover bg-center transition-transform duration-500 group-hover:scale-110" style={{ backgroundImage: `url(${bgImage})` }} />
-                            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/50 to-black/20 group-hover:from-black/90 transition-all duration-300" />
+                            <div className="absolute inset-0 bg-linear-to-t from-black/85 via-black/50 to-black/20 group-hover:from-black/90 transition-all duration-300" />
                           </>
                         ) : (
-                          <div className="absolute inset-0 bg-gradient-to-br from-slate-50 to-slate-100" />
+                          <div className="absolute inset-0 bg-linear-to-br from-slate-50 to-slate-100" />
                         )}
                         <div className="relative z-10 p-8 flex flex-col h-full">
                           <div className="flex justify-between items-start mb-6">
                             <div className={`w-14 h-14 rounded-2xl flex items-center justify-center shadow-inner transition-all ${bgImage ? "bg-white/20 backdrop-blur-md text-white group-hover:bg-white/30" : "bg-blue-50 text-blue-600 group-hover:bg-blue-600 group-hover:text-white"}`}>
                               {ex.podcastId ? <Volume2 size={28} /> : <ExTypeIcon type={ex.exerciseType} />}
                             </div>
-                            <span className={`text-xs font-black uppercase px-3 py-1.5 rounded-xl border ${bgImage ? "bg-white/20 backdrop-blur-md text-white border-white/30" : `${dc.bg} ${dc.text} ${dc.border}`}`}>{ex.exerciseType.replace(/_/g," ")}</span>
+                            <span className={`text-xs font-black uppercase px-3 py-1.5 rounded-xl border ${bgImage ? "bg-white/20 backdrop-blur-md text-white border-white/30" : `${dc.bg} ${dc.text} ${dc.border}`}`}>{ex.exerciseType.replace(/_/g, " ")}</span>
                           </div>
                           <h3 className={`text-xl font-black mb-3 transition-colors tracking-tight ${bgImage ? "text-white group-hover:text-blue-200" : "text-slate-800 group-hover:text-blue-600"}`}>{ex.title}</h3>
                           <p className={`text-sm line-clamp-3 mb-8 leading-relaxed font-medium ${bgImage ? "text-white/80" : "text-gray-500"}`}>{ex.description}</p>
@@ -924,7 +1091,7 @@ function Activities() {
                                 <Layers size={14} />{ex.audience}
                               </span>
                             </div>
-                            <button onClick={() => resetModal(ex)} className={`w-full py-5 rounded-2xl text-xs font-black uppercase tracking-[0.2em] flex items-center justify-center gap-3 transition-all active:scale-95 ${bgImage ? "bg-white text-slate-900 hover:bg-blue-100 hover:shadow-xl" : "bg-slate-900 text-white hover:bg-blue-600 hover:shadow-xl hover:shadow-blue-200"}`}>
+                            <button type="button" onClick={() => resetModal(ex)} className={bgImage ? LAUNCH_BTN_LIGHT : LAUNCH_BTN}>
                               {ex.podcastId ? "Listen & Solve" : "Launch Exercise"} <ArrowRight size={16} />
                             </button>
                           </div>
@@ -939,20 +1106,20 @@ function Activities() {
             {/* ── VIDEO BASED INTERACTIVE EXERCISES (H5P) ──
                 FIX: This is now a SIBLING section, not nested inside
                 the "Language Exercises" div above. */}
-            <div className="pt-8 border-t border-gray-100">
-              <div className="flex justify-between items-end mb-10">
+            <div className="pt-10 border-t border-slate-200">
+              <div className="flex flex-col sm:flex-row sm:justify-between sm:items-end gap-4 mb-8">
                 <div>
-                  <h2 className="text-3xl font-black text-slate-900 mb-2 tracking-tight">Video Based Interactive Exercises</h2>
-                  <p className="text-slate-400 font-bold uppercase text-xs tracking-[0.3em]">
-                    Interactive modules · {selectedAudience} · {filteredH5P.length} item{filteredH5P.length !== 1 ? "s" : ""}
+                  <h2 className="text-3xl font-serif font-bold text-slate-900 mb-2">Interactive Modules</h2>
+                  <p className="text-slate-500 text-sm">
+                    {selectedAudience} · {filteredH5P.length} video-based item{filteredH5P.length !== 1 ? "s" : ""}
                   </p>
                 </div>
-                {totalH5pPg > 1 && (
-                  <div className="flex gap-3">
-                    <button aria-label="Prev" disabled={h5pPage === 1}          onClick={() => setH5pPage(p => p - 1)} className="p-4 rounded-2xl bg-white border border-gray-100 disabled:opacity-20 hover:bg-gray-50"><ChevronLeft  size={24} /></button>
-                    <button aria-label="Next" disabled={h5pPage === totalH5pPg} onClick={() => setH5pPage(p => p + 1)} className="p-4 rounded-2xl bg-white border border-gray-100 disabled:opacity-20 hover:bg-gray-50"><ChevronRight size={24} /></button>
-                  </div>
-                )}
+                <PageNav
+                  page={h5pPage}
+                  total={totalH5pPg}
+                  onPrev={() => setH5pPage((p) => p - 1)}
+                  onNext={() => setH5pPage((p) => p + 1)}
+                />
               </div>
 
               {filteredH5P.length === 0 ? (
@@ -960,17 +1127,17 @@ function Activities() {
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                   {currentH5P.map(h5p => {
-                    const dc      = DIFF[h5p.difficulty] || DIFF["Beginner (A1)"];
+                    const dc = DIFF[h5p.difficulty] || DIFF["Beginner (A1)"];
                     const bgImage = getCardBackground(h5p.embedImage);
                     return (
-                      <div key={h5p.id} className="group relative bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-2xl hover:-translate-y-2 transition-all cursor-pointer overflow-hidden flex flex-col" onClick={() => setSelectedH5P(h5p)}>
+                      <div key={h5p.id} className="group relative bg-white rounded-2xl border border-slate-100 shadow-lg shadow-slate-900/5 hover:shadow-xl hover:-translate-y-1 transition-all cursor-pointer overflow-hidden flex flex-col min-h-[300px]" onClick={() => setSelectedH5P(h5p)}>
                         {bgImage ? (
                           <>
                             <div className="absolute inset-0 bg-cover bg-center transition-transform duration-500 group-hover:scale-110" style={{ backgroundImage: `url(${bgImage})` }} />
-                            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/50 to-black/20 group-hover:from-black/90 transition-all duration-300" />
+                            <div className="absolute inset-0 bg-linear-to-t from-black/85 via-black/50 to-black/20 group-hover:from-black/90 transition-all duration-300" />
                           </>
                         ) : (
-                          <div className="absolute inset-0 bg-gradient-to-br from-purple-50 to-purple-100" />
+                          <div className="absolute inset-0 bg-linear-to-br from-purple-50 to-purple-100" />
                         )}
                         <div className="relative z-10 p-8 flex flex-col h-full">
                           <div className="flex justify-between items-start mb-6">
@@ -985,7 +1152,7 @@ function Activities() {
                             <span className={`w-2 h-2 rounded-full ${bgImage ? "bg-white" : dc.dot}`} />
                             <span className={bgImage ? "text-white" : dc.text}>{h5p.difficulty}</span>
                             <span className={bgImage ? "text-white/50" : "text-gray-300"}>·</span>
-                            <span className={bgImage ? "text-white/70" : "text-gray-400"}>{h5p.audience}</span>
+                            <span className={bgImage ? "text-white/70" : "text-gray-400"}>{h5p.category}</span>
                           </div>
                         </div>
                       </div>
@@ -1002,15 +1169,15 @@ function Activities() {
           EXERCISE MODAL
       ══════════════════════════════════════ */}
       {selectedEx && (
-        <div className="fixed inset-0 z-[999] bg-slate-900/90 backdrop-blur-xl flex justify-center items-center p-4 mt-5">
+        <div className="fixed inset-0 z-999 bg-slate-900/90 backdrop-blur-xl flex justify-center items-center p-4 mt-5">
           <div className="relative bg-white w-full max-w-4xl rounded-3xl shadow-2xl flex flex-col max-h-[90vh] overflow-hidden">
             {exerciseLoading && (
-              <div className="absolute inset-0 z-[60] bg-white/95 backdrop-blur-sm flex flex-col items-center justify-center rounded-3xl">
+              <div className="absolute inset-0 z-60 bg-white/95 backdrop-blur-sm flex flex-col items-center justify-center rounded-3xl">
                 <Loader2 className="animate-spin text-blue-600 mb-4" size={48} />
                 <p className="font-black uppercase tracking-widest text-slate-400">Loading Exercise...</p>
               </div>
             )}
-            <button aria-label="Close" onClick={() => setSelectedEx(null)} className="absolute top-10 right-10 z-50 p-5 bg-gray-50 rounded-full hover:bg-red-50 hover:text-red-500 transition-all shadow-sm"><X size={22} /></button>
+            <button aria-label="Close" onClick={() => setSelectedEx(null)} className="absolute top-6 right-6 z-50 w-12 h-12 bg-slate-100 rounded-full hover:bg-red-50 hover:text-red-500 transition-all flex items-center justify-center shadow-sm"><X size={20} /></button>
 
             <div ref={modalScrollRef} className="overflow-y-auto flex-1 p-10 md:p-14 custom-scrollbar">
 
@@ -1025,9 +1192,9 @@ function Activities() {
                   <div className="flex items-center justify-center gap-6 mb-14 text-xs font-black uppercase tracking-widest text-gray-400">
                     <span>{selectedEx.content.length} question{selectedEx.content.length !== 1 ? "s" : ""}</span>
                     <span>·</span><span>{selectedEx.difficulty}</span>
-                    <span>·</span><span>{selectedEx.exerciseType.replace(/_/g," ")}</span>
+                    <span>·</span><span>{selectedEx.exerciseType.replace(/_/g, " ")}</span>
                   </div>
-                  <button onClick={() => setModalStage("test")} className="px-14 py-6 bg-blue-600 text-white rounded-3xl font-black uppercase tracking-[0.2em] text-sm shadow-2xl shadow-blue-200 hover:bg-blue-700 hover:scale-105 transition-all">
+                  <button type="button" onClick={() => setModalStage("test")} className="px-10 py-4 bg-linear-to-r from-blue-600 to-blue-700 hover:from-blue-500 hover:to-blue-600 text-white rounded-full font-semibold text-sm tracking-wide shadow-lg shadow-blue-900/20 transition-all">
                     Start Exercise
                   </button>
                 </div>
@@ -1045,7 +1212,7 @@ function Activities() {
                   </div>
 
                   {podMedia && !isVideoUrl(podMedia.mediaUrl) && (
-                    <div className="bg-gradient-to-br from-blue-700 to-indigo-800 p-10 rounded-2xl text-white shadow-2xl shadow-blue-200 sticky top-0 z-10">
+                    <div className="bg-linear-to-br from-blue-700 to-indigo-800 p-10 rounded-2xl text-white shadow-2xl shadow-blue-200 sticky top-0 z-10">
                       <div className="flex items-center gap-4 mb-5">
                         <div className="p-3 bg-white/20 rounded-2xl">
                           <Volume2 className={audioPlaying ? "animate-pulse" : ""} size={24} />
@@ -1074,7 +1241,7 @@ function Activities() {
                           <span className="pt-0.5">{q.question}</span>
                         </h4>
 
-                        {(qt === "mcq" ||!q.type) && (() => {
+                        {(qt === "mcq" || !q.type) && (() => {
                           const mq = q as MCQQuestion;
                           const isMulti = mq.correctAnswer.length > 1;
                           const selected = choiceAnswers[gi] || [];
@@ -1085,11 +1252,11 @@ function Activities() {
                                 return (
                                   <button key={i} onClick={() => setChoiceAnswers(p => {
                                     const prev = p[gi] || [];
-                                    return {...p, [gi]: isMulti? (isSel? prev.filter(x=>x!==i) : [...prev,i]) : [i] };
+                                    return { ...p, [gi]: isMulti ? (isSel ? prev.filter(x => x !== i) : [...prev, i]) : [i] };
                                   })}
-                                  className={`p-5 rounded-2xl border-2 text-left font-bold flex items-center gap-4 ${isSel? "border-blue-600 bg-white shadow" : "border-transparent bg-white hover:border-gray-200"}`}>
-                                    <span className={`w-8 h-8 rounded-lg border-2 flex items-center justify-center text-xs font-black ${isSel? "bg-blue-600 border-blue-600 text-white" : "border-gray-300 text-gray-400"}`}>
-                                      {isMulti? (isSel? "✓" : "") : String.fromCharCode(65+i)}
+                                    className={`p-5 rounded-2xl border-2 text-left font-bold flex items-center gap-4 ${isSel ? "border-blue-600 bg-white shadow" : "border-transparent bg-white hover:border-gray-200"}`}>
+                                    <span className={`w-8 h-8 rounded-lg border-2 flex items-center justify-center text-xs font-black ${isSel ? "bg-blue-600 border-blue-600 text-white" : "border-gray-300 text-gray-400"}`}>
+                                      {isMulti ? (isSel ? "✓" : "") : String.fromCharCode(65 + i)}
                                     </span>
                                     {opt}
                                   </button>
@@ -1109,12 +1276,11 @@ function Activities() {
                                 return (
                                   <button
                                     key={i}
-                                    onClick={() => setChoiceAnswers(p => ({...p, [gi]: [i] }))} // <-- always array
-                                    className={`flex-1 py-5 rounded-2xl border-2 font-black text-sm transition-all ${
-                                      isSel
-                                      ? (i === 0? "bg-emerald-600 border-emerald-600 text-white shadow-lg" : "bg-rose-600 border-rose-600 text-white shadow-lg")
+                                    onClick={() => setChoiceAnswers(p => ({ ...p, [gi]: [i] }))} // <-- always array
+                                    className={`flex-1 py-5 rounded-2xl border-2 font-black text-sm transition-all ${isSel
+                                        ? (i === 0 ? "bg-emerald-600 border-emerald-600 text-white shadow-lg" : "bg-rose-600 border-rose-600 text-white shadow-lg")
                                         : "bg-white border-gray-200 hover:border-gray-300 text-slate-700"
-                                    }`}>
+                                      }`}>
                                     {opt}
                                   </button>
                                 );
@@ -1131,7 +1297,7 @@ function Activities() {
                                 <ArrowRight size={14} className="text-gray-300 shrink-0" />
                                 <select aria-label="Match answer" className="flex-1 p-4 bg-white rounded-xl font-bold text-sm text-slate-700 border border-gray-200 outline-none focus:border-blue-400"
                                   value={matchAnswers[gi]?.[pair.left] || ""}
-                                  onChange={e => setMatchAnswers(p => ({ ...p, [gi]: { ...(p[gi]||{}), [pair.left]: e.target.value } }))}>
+                                  onChange={e => setMatchAnswers(p => ({ ...p, [gi]: { ...(p[gi] || {}), [pair.left]: e.target.value } }))}>
                                   <option value="">Select…</option>
                                   {(q as MatchingQuestion).pairs.map((p2, j) => <option key={j} value={p2.right}>{p2.right}</option>)}
                                 </select>
@@ -1153,11 +1319,11 @@ function Activities() {
                               {cur.map((item, i) => (
                                 <div key={i} className="p-4 bg-white rounded-xl border border-gray-200 flex items-center justify-between font-bold text-sm text-slate-700">
                                   <span className="flex items-center gap-3">
-                                    <span className="w-7 h-7 rounded-lg bg-slate-100 flex items-center justify-center text-xs font-black text-slate-500">{i+1}</span>{item}
+                                    <span className="w-7 h-7 rounded-lg bg-slate-100 flex items-center justify-center text-xs font-black text-slate-500">{i + 1}</span>{item}
                                   </span>
                                   <div className="flex gap-1">
-                                    <button aria-label="Up"   disabled={i === 0}           onClick={() => move(i, i-1)} className="p-1.5 rounded-lg hover:bg-gray-100 disabled:opacity-20"><ChevronLeft  size={14} /></button>
-                                    <button aria-label="Down" disabled={i === cur.length-1} onClick={() => move(i, i+1)} className="p-1.5 rounded-lg hover:bg-gray-100 disabled:opacity-20"><ChevronRight size={14} /></button>
+                                    <button aria-label="Up" disabled={i === 0} onClick={() => move(i, i - 1)} className="p-1.5 rounded-lg hover:bg-gray-100 disabled:opacity-20"><ChevronLeft size={14} /></button>
+                                    <button aria-label="Down" disabled={i === cur.length - 1} onClick={() => move(i, i + 1)} className="p-1.5 rounded-lg hover:bg-gray-100 disabled:opacity-20"><ChevronRight size={14} /></button>
                                   </div>
                                 </div>
                               ))}
@@ -1174,10 +1340,10 @@ function Activities() {
                           <div className="grid gap-3">
                             {(q as FillInBlankQuestion).blanks.map((_, bi) => (
                               <div key={bi}>
-                                <label className="text-xs font-black text-gray-400 uppercase tracking-widest mb-1.5 block">Blank {bi+1}</label>
-                                <input type="text" placeholder={`Answer for blank ${bi+1}…`} className="w-full p-5 rounded-2xl bg-white border-2 border-gray-100 font-bold text-sm text-slate-700 outline-none focus:border-blue-400"
-                                  value={(fibAnswers[gi]||[])[bi] || ""}
-                                  onChange={e => { const arr = [...(fibAnswers[gi]||[])]; arr[bi] = e.target.value; setFibAnswers(p => ({ ...p, [gi]: arr })); }} />
+                                <label className="text-xs font-black text-gray-400 uppercase tracking-widest mb-1.5 block">Blank {bi + 1}</label>
+                                <input type="text" placeholder={`Answer for blank ${bi + 1}…`} className="w-full p-5 rounded-2xl bg-white border-2 border-gray-100 font-bold text-sm text-slate-700 outline-none focus:border-blue-400"
+                                  value={(fibAnswers[gi] || [])[bi] || ""}
+                                  onChange={e => { const arr = [...(fibAnswers[gi] || [])]; arr[bi] = e.target.value; setFibAnswers(p => ({ ...p, [gi]: arr })); }} />
                               </div>
                             ))}
                           </div>
@@ -1201,10 +1367,10 @@ function Activities() {
 
                   <div className="flex gap-4 pt-4">
                     {testPage > 0 && (
-                      <button onClick={() => { setTestPage(p => p-1); modalScrollRef.current?.scrollTo(0,0); }} className="flex-1 py-5 bg-gray-100 rounded-2xl font-black uppercase text-xs tracking-widest hover:bg-gray-200 transition-all">← Back</button>
+                      <button onClick={() => { setTestPage(p => p - 1); modalScrollRef.current?.scrollTo(0, 0); }} className="flex-1 py-5 bg-gray-100 rounded-2xl font-black uppercase text-xs tracking-widest hover:bg-gray-200 transition-all">← Back</button>
                     )}
                     {!isLastPg ? (
-                      <button onClick={() => { setTestPage(p => p+1); modalScrollRef.current?.scrollTo(0,0); }} className="flex-1 py-5 bg-blue-600 text-white rounded-2xl font-black uppercase text-xs tracking-widest shadow-xl shadow-blue-100 hover:bg-blue-700 transition-all">Next →</button>
+                      <button onClick={() => { setTestPage(p => p + 1); modalScrollRef.current?.scrollTo(0, 0); }} className="flex-1 py-5 bg-blue-600 text-white rounded-2xl font-black uppercase text-xs tracking-widest shadow-xl shadow-blue-100 hover:bg-blue-700 transition-all">Next →</button>
                     ) : (
                       <button onClick={() => setModalStage("result")} className="flex-1 py-5 bg-slate-900 text-white rounded-2xl font-black uppercase text-xs tracking-widest shadow-xl hover:bg-black transition-all">Submit Answers</button>
                     )}
@@ -1234,17 +1400,17 @@ function Activities() {
                       const qt = getQType(q);
                       const isEssay = qt === "essay";
                       const scoreResult = calculateQuestionScore(q, idx, choiceAnswers, matchAnswers, seqAnswers, textAnswers, fibAnswers);
-                      const ok      = isEssay ? null : scoreResult.earned === scoreResult.max && scoreResult.max > 0;
+                      const ok = isEssay ? null : scoreResult.earned === scoreResult.max && scoreResult.max > 0;
                       const partial = !isEssay && scoreResult.earned > 0 && scoreResult.earned < scoreResult.max;
 
                       return (
                         <div key={idx} className={`p-7 rounded-[2.5rem] border-2 ${isEssay ? "border-amber-200 bg-amber-50" : ok ? "border-emerald-200 bg-emerald-50" : partial ? "border-amber-200 bg-amber-50" : "border-rose-200 bg-rose-50"}`}>
                           <div className="flex items-start gap-4 mb-5">
-                            <span className={`w-8 h-8 rounded-xl flex items-center justify-center text-xs font-black shrink-0 ${isEssay ? "bg-amber-200 text-amber-700" : ok ? "bg-emerald-200 text-emerald-700" : partial ? "bg-amber-200 text-amber-700" : "bg-rose-200 text-rose-700"}`}>{idx+1}</span>
+                            <span className={`w-8 h-8 rounded-xl flex items-center justify-center text-xs font-black shrink-0 ${isEssay ? "bg-amber-200 text-amber-700" : ok ? "bg-emerald-200 text-emerald-700" : partial ? "bg-amber-200 text-amber-700" : "bg-rose-200 text-rose-700"}`}>{idx + 1}</span>
                             <p className="font-bold text-slate-800 text-sm leading-relaxed flex-1">{q.question}</p>
                             {!isEssay && (
                               <div className="text-right">
-                                <span  className={`text-xs font-black ${ok ? "text-emerald-600" : partial ? "text-amber-600" : "text-rose-600"}`}>{scoreResult.earned}/{scoreResult.max}</span>
+                                <span className={`text-xs font-black ${ok ? "text-emerald-600" : partial ? "text-amber-600" : "text-rose-600"}`}>{scoreResult.earned}/{scoreResult.max}</span>
                                 {ok ? <CheckCircle2 size={20} className="text-emerald-500 shrink-0 ml-2 inline" /> : partial ? <span className="text-amber-500 ml-2">~</span> : <XCircle size={20} className="text-rose-500 shrink-0 ml-2 inline" />}
                               </div>
                             )}
@@ -1261,7 +1427,7 @@ function Activities() {
                                   const isUser = userArr.includes(i);
                                   return (
                                     <div key={i} className={`p-3.5 rounded-xl flex items-center gap-3 text-sm font-bold ${isCorrect ? "bg-emerald-100 text-emerald-700 border border-emerald-200" : isUser && !isCorrect ? "bg-rose-100 text-rose-700 border border-rose-200" : "bg-white/60 text-slate-400 border border-transparent"}`}>
-                                      <span className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-black shrink-0 ${isCorrect ? "bg-emerald-500 text-white" : isUser ? "bg-rose-500 text-white" : "bg-gray-200 text-gray-500"}`}>{String.fromCharCode(65+i)}</span>
+                                      <span className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-black shrink-0 ${isCorrect ? "bg-emerald-500 text-white" : isUser ? "bg-rose-500 text-white" : "bg-gray-200 text-gray-500"}`}>{String.fromCharCode(65 + i)}</span>
                                       <span className="flex-1">{opt}</span>
                                       {isCorrect && <CheckCircle2 size={14} className="text-emerald-500 shrink-0" />}
                                       {isUser && !isCorrect && <XCircle size={14} className="text-rose-500 shrink-0" />}
@@ -1302,7 +1468,7 @@ function Activities() {
                                   const match = given[i] === step;
                                   return (
                                     <div key={i} className={`p-3.5 rounded-xl flex items-center gap-3 font-bold border ${match ? "bg-emerald-100 border-emerald-200 text-emerald-700" : "bg-rose-100 border-rose-200 text-rose-700"}`}>
-                                      <span className="w-6 h-6 rounded-lg bg-white/60 flex items-center justify-center text-xs font-black">{i+1}</span>
+                                      <span className="w-6 h-6 rounded-lg bg-white/60 flex items-center justify-center text-xs font-black">{i + 1}</span>
                                       <span className="flex-1">
                                         {!match && <span className="line-through opacity-50 mr-2">{given[i]}</span>}
                                         {step}
@@ -1342,10 +1508,10 @@ function Activities() {
                             return (
                               <div className="grid gap-2 text-sm">
                                 {fq.blanks.map((blank, bi) => {
-                                  const right = (given[bi]||"").trim().toLowerCase() === blank.trim().toLowerCase();
+                                  const right = (given[bi] || "").trim().toLowerCase() === blank.trim().toLowerCase();
                                   return (
                                     <div key={bi} className={`p-3.5 rounded-xl flex items-center gap-3 font-bold border ${right ? "bg-emerald-100 border-emerald-200 text-emerald-700" : "bg-rose-100 border-rose-200 text-rose-700"}`}>
-                                      <span className="text-xs uppercase tracking-widest font-black shrink-0 w-14">Blank {bi+1}</span>
+                                      <span className="text-xs uppercase tracking-widest font-black shrink-0 w-14">Blank {bi + 1}</span>
                                       <span className="flex-1">{given[bi] || "(no answer)"}</span>
                                       {!right && <span className="text-emerald-700 text-xs font-black ml-auto">✓ {blank}</span>}
                                       {right ? <CheckCircle2 size={14} className="ml-2" /> : <XCircle size={14} />}
@@ -1367,8 +1533,8 @@ function Activities() {
                     })}
                   </div>
 
-                  <button onClick={() => setSelectedEx(null)} className="w-full py-6 bg-blue-600 text-white rounded-2xl font-black uppercase tracking-widest text-xs shadow-2xl shadow-blue-200 hover:bg-blue-700 transition-all">
-                    Return to Dashboard
+                  <button type="button" onClick={() => setSelectedEx(null)} className="w-full py-4 bg-linear-to-r from-blue-600 to-blue-700 hover:from-blue-500 hover:to-blue-600 text-white rounded-full font-semibold text-sm tracking-wide shadow-lg transition-all">
+                    Return to exercises
                   </button>
                 </div>
               )}
@@ -1381,39 +1547,39 @@ function Activities() {
           H5P MODAL
       ══════════════════════════════════════ */}
       {selectedH5P && (
-        <div className="fixed top-20 left-0 right-0 bottom-0 z-[999] bg-white flex flex-col">
-        <div className="flex items-center justify-between px-6 py-4 border-b bg-white">
-              <div className="flex items-center gap-4">
-                <button aria-label="left arrow" onClick={() => setSelectedH5P(null)} className="w-12 h-12 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center">
-                  <ArrowLeft size={22} />
-                </button>
-                <div>
-                  <h3 className="font-black text-xl">{selectedH5P.title}</h3>
-                  <p className="text-xs font-black text-purple-600 uppercase tracking-[0.3em]">INTERACTIVE</p>
-                </div>
-              </div>
-              <button aria-label="right arrow" onClick={() => setSelectedH5P(null)} className="w-12 h-12 rounded-full bg-gray-100 hover:bg-red-50 flex items-center justify-center">
-                <X size={22} />
+        <div className="fixed top-20 left-0 right-0 bottom-0 z-999 bg-slate-50 flex flex-col">
+          <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-white shadow-sm">
+            <div className="flex items-center gap-4">
+              <button type="button" aria-label="Go back" onClick={() => setSelectedH5P(null)} className="w-11 h-11 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center transition-colors">
+                <ArrowLeft size={20} />
               </button>
+              <div>
+                <h3 className="font-serif font-bold text-lg text-slate-900">{selectedH5P.title}</h3>
+                <p className="text-[10px] font-bold text-blue-600 uppercase tracking-widest">Interactive module</p>
+              </div>
             </div>
-            <div className="w-full bg-gray-100 relative" style={{ height: "100dvh" }}>
-              {h5pIframeLoading && (
-                <div className="absolute inset-0 bg-white flex flex-col items-center justify-center z-10">
-                  <Loader2 className="animate-spin text-purple-600 mb-4" size={48} />
-                  <p className="text-xs font-black uppercase tracking-[0.3em] text-slate-400">Loading Interactive Content...</p>
-                </div>
-              )}
-              <iframe
-                src={selectedH5P.embedUrl}
-                title={selectedH5P.title}
-                className="w-full h-full border-0 bg-white"
-                allowFullScreen
-                loading="lazy"
-                allow="autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                onLoad={() => setH5pIframeLoading(false)}
-              />
-            </div>
+            <button type="button" aria-label="Close" onClick={() => setSelectedH5P(null)} className="w-11 h-11 rounded-full bg-slate-100 hover:bg-red-50 hover:text-red-600 flex items-center justify-center transition-colors">
+              <X size={22} />
+            </button>
           </div>
+          <div className="w-full bg-gray-100 relative" style={{ height: "100dvh" }}>
+            {h5pIframeLoading && (
+              <div className="absolute inset-0 bg-white flex flex-col items-center justify-center z-10">
+                <Loader2 className="animate-spin text-purple-600 mb-4" size={48} />
+                <p className="text-xs font-black uppercase tracking-[0.3em] text-slate-400">Loading Interactive Content...</p>
+              </div>
+            )}
+            <iframe
+              src={selectedH5P.embedUrl}
+              title={selectedH5P.title}
+              className="w-full h-full border-0 bg-white"
+              allowFullScreen
+              loading="lazy"
+              allow="autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              onLoad={() => setH5pIframeLoading(false)}
+            />
+          </div>
+        </div>
       )}
 
       <style>{`

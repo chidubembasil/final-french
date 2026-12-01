@@ -20,6 +20,11 @@ export default defineConfig({
       webp: { quality: 75 },
     }),
   ],
+  server: {
+    watch: {
+      ignored: ['**/src/assets/img/**'],
+    },
+  },
   build: {
     chunkSizeWarningLimit: 1000,
     rollupOptions: {

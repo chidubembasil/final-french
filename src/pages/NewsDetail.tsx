@@ -1,7 +1,7 @@
 import { useParams, useNavigate } from "react-router-dom";
-import { 
-  ArrowLeft, Calendar, MapPin, MessageCircle, 
-  Linkedin, Copy, Check, Facebook,
+import {
+  ArrowLeft, Calendar, MapPin, MessageCircle,
+  Linkedin, Copy, Check, Facebook, Newspaper,
 } from "lucide-react";
 import { useState, useEffect } from "react";
 
@@ -24,12 +24,54 @@ const XLogo = ({ className = "w-4 h-4" }: { className?: string }) => (
   </svg>
 );
 
+function formatDate(dateString?: string) {
+  if (!dateString) return '';
+  const date = new Date(dateString);
+  const day = date.getDate();
+  const month = date.toLocaleString('en-GB', { month: 'long' });
+  const year = date.getFullYear();
+  return `${day} ${month}, ${year}`;
+}
+
+function LoadingSpinner() {
+  return (
+    <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center gap-4">
+      <div className="relative">
+        <div className="w-14 h-14 rounded-full border-2 border-slate-200" />
+        <div className="absolute inset-0 w-14 h-14 rounded-full border-2 border-transparent border-t-blue-600 border-r-red-500 animate-spin" />
+      </div>
+      <p className="text-slate-400 text-sm font-medium tracking-widest uppercase">Loading article</p>
+    </div>
+  );
+}
+
+function ShareButtons({
+  copied,
+  onShare,
+}: {
+  copied: boolean;
+  onShare: (platform: string) => void;
+}) {
+  return (
+    <div className="flex items-center gap-2 bg-white p-2 rounded-full border border-slate-100 shadow-sm">
+      <button type="button" aria-label="Share on Facebook" onClick={() => onShare('facebook')} className="w-9 h-9 flex items-center justify-center text-blue-600 hover:bg-blue-50 rounded-full transition-colors"><Facebook size={18} /></button>
+      <button type="button" aria-label="Share on WhatsApp" onClick={() => onShare('whatsapp')} className="w-9 h-9 flex items-center justify-center text-green-600 hover:bg-green-50 rounded-full transition-colors"><MessageCircle size={18} /></button>
+      <button type="button" aria-label="Share on X" onClick={() => onShare('x')} className="w-9 h-9 flex items-center justify-center text-slate-900 hover:bg-slate-100 rounded-full transition-colors"><XLogo /></button>
+      <button type="button" aria-label="Share on LinkedIn" onClick={() => onShare('linkedin')} className="w-9 h-9 flex items-center justify-center text-blue-700 hover:bg-blue-50 rounded-full transition-colors"><Linkedin size={18} /></button>
+      <button type="button" aria-label="Copy link" onClick={() => onShare('copy')} className="w-9 h-9 flex items-center justify-center text-slate-600 hover:bg-slate-100 rounded-full transition-colors">
+        {copied ? <Check size={18} className="text-green-500" /> : <Copy size={18} />}
+      </button>
+    </div>
+  );
+}
+
 function NewsDetail() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
   const [post, setPost] = useState<BlogPost | null>(null);
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
+  const [coverError, setCoverError] = useState(false);
   const CLIENT_KEY = import.meta.env.VITE_CLIENT_KEY;
 
   useEffect(() => {
@@ -49,14 +91,14 @@ function NewsDetail() {
     if (!post) return;
     const url = window.location.href;
     const text = `Read this: ${post.title}`;
-    
+
     if (platform === 'copy') {
       navigator.clipboard.writeText(url);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
       return;
     }
-    
+
     const links: Record<string, string> = {
       whatsapp: `https://wa.me/?text=${encodeURIComponent(text + " " + url)}`,
       linkedin: `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`,
@@ -66,61 +108,79 @@ function NewsDetail() {
     window.open(links[platform], '_blank');
   };
 
-  if (loading) return (
-    <div className="min-h-screen flex items-center justify-center">
-      <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-600"></div>
-    </div>
-  );
+  if (loading) return <LoadingSpinner />;
 
   if (!post) return (
-    <div className="min-h-screen flex flex-col items-center justify-center gap-4">
-      <h2 className="text-2xl font-bold">Article not found</h2>
-      <button onClick={() => navigate('/news&blog')} className="text-blue-600 font-bold uppercase text-xs tracking-widest">Return to News</button>
+    <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center gap-6 px-6">
+      <Newspaper size={48} className="text-slate-300" />
+      <h2 className="text-2xl font-serif font-bold text-slate-900">Article not found</h2>
+      <p className="text-slate-500 text-center max-w-md">This article may have been removed or the link is incorrect.</p>
+      <button
+        type="button"
+        onClick={() => navigate('/news&blog')}
+        className="inline-flex items-center gap-2 px-6 py-3 rounded-full font-semibold text-sm text-white bg-linear-to-r from-blue-600 to-red-600 hover:from-blue-500 hover:to-red-500 shadow-md transition-all"
+      >
+        <ArrowLeft size={16} />
+        Back to news
+      </button>
     </div>
   );
 
   return (
-    <main className="pt-26 pb-20 bg-white min-h-screen">
-      <div className="max-w-4xl mx-auto px-6">
-        <button onClick={() => navigate('/news&blog')} className="flex items-center gap-2 text-gray-500 hover:text-blue-600 mb-8 transition-all">
-          <ArrowLeft size={20} />
-          <span className="font-black uppercase tracking-widest text-[10px]">Back to News</span>
-        </button>
+    <main className="bg-slate-50 min-h-screen">
+      {/* Sticky header */}
+      <div className="sticky top-0 z-50 bg-white/90 backdrop-blur-xl border-b border-slate-200 shadow-sm">
+        <div className="max-w-4xl mx-auto px-6 py-4 flex justify-between items-center gap-4">
+          <button
+            type="button"
+            onClick={() => navigate('/news&blog')}
+            className="inline-flex items-center gap-3 text-slate-500 hover:text-blue-700 transition-all group shrink-0"
+          >
+            <span className="w-10 h-10 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center group-hover:bg-slate-50">
+              <ArrowLeft size={18} className="group-hover:-translate-x-0.5 transition-transform" />
+            </span>
+            <span className="text-sm font-semibold hidden sm:inline">Back to news</span>
+          </button>
+          <ShareButtons copied={copied} onShare={handleShare} />
+        </div>
+      </div>
 
+      <article className="max-w-4xl mx-auto px-6 py-10 md:py-14">
         <div className="space-y-6 mb-10">
-          <div className="inline-flex items-center gap-2 px-4 py-1 bg-blue-50 text-blue-600 rounded-full text-[10px] font-black uppercase tracking-widest">
-            <span>{post.category}</span>
-          </div>
-          {/* Title left-aligned, NOT justified */}
-          <h1 className="text-4xl md:text-6xl font-bold font-serif text-slate-900 text-left">{post.title}</h1>
-          
-          <div className="flex flex-col md:flex-row items-center justify-center gap-6 pt-6 border-t">
-            <div className="flex items-center gap-6 text-gray-400 text-xs font-bold uppercase tracking-widest">
-              <span className="flex items-center gap-2"><Calendar size={14}/> {new Date(post.updatedAt).toLocaleDateString()}</span>
-              <span className="flex items-center gap-2"><MapPin size={14}/> {post.state}</span>
-            </div>
-            <div className="flex items-center gap-3 bg-gray-50 p-2 rounded-2xl border">
-              <button aria-label="Share on Facebook" onClick={() => handleShare('facebook')} className="p-2 text-blue-600 hover:bg-blue-100 rounded-lg transition-colors"><Facebook size={18} /></button>
-              <button aria-label="Share on WhatsApp" onClick={() => handleShare('whatsapp')} className="p-2 text-green-600 hover:bg-green-100 rounded-lg transition-colors"><MessageCircle size={18} /></button>
-              <button aria-label="Share on X" onClick={() => handleShare('x')} className="p-2 text-gray-900 hover:bg-gray-200 rounded-lg transition-colors"><XLogo /></button>
-              <button aria-label="Share on LinkedIn" onClick={() => handleShare('linkedin')} className="p-2 text-blue-700 hover:bg-blue-100 rounded-lg transition-colors"><Linkedin size={18} /></button>
-              <button aria-label="Copy link" onClick={() => handleShare('copy')} className="flex items-center gap-2 p-2 text-gray-600 hover:bg-gray-200 rounded-lg transition-colors">
-                {copied ? <Check size={18} className="text-green-500" /> : <Copy size={18} />}
-              </button>
+          <span className="inline-flex items-center gap-2 px-4 py-1.5 bg-blue-50 text-blue-700 rounded-full text-[10px] font-bold uppercase tracking-widest border border-blue-100">
+            {post.category}
+          </span>
+
+          <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-serif font-bold text-slate-900 leading-tight text-left">
+            {post.title}
+          </h1>
+
+          <div className="flex flex-wrap items-center gap-6 pt-4 border-t border-slate-200">
+            <div className="flex flex-wrap items-center gap-6 text-slate-400 text-xs font-semibold uppercase tracking-wide">
+              <span className="flex items-center gap-2"><Calendar size={14} className="text-blue-600"/> {formatDate(post.updatedAt)}</span>
+              <span className="flex items-center gap-2"><MapPin size={14} className="text-red-500"/> {post.state}</span>
             </div>
           </div>
         </div>
 
-        <div className="aspect-video w-full rounded-[2.5rem] overflow-hidden shadow-2xl border mb-12">
-          <img src={post.coverImage} loading="eager" fetchPriority="high" className="w-full h-full object-cover" alt={post.title} />
+        <div className="aspect-video w-full rounded-3xl overflow-hidden shadow-xl border border-slate-100 mb-10 md:mb-12 bg-linear-to-br from-blue-700 via-blue-800 to-red-600">
+          {post.coverImage && !coverError ? (
+            <img
+              src={post.coverImage}
+              loading="eager"
+              fetchPriority="high"
+              onError={() => setCoverError(true)}
+              className="w-full h-full object-cover"
+              alt={post.title}
+            />
+          ) : (
+            <div className="w-full h-full flex items-center justify-center">
+              <Newspaper size={56} className="text-white/40" />
+            </div>
+          )}
         </div>
 
-        {/* 
-          FIX: Added text-justify and hyphens-auto directly on the paragraph elements.
-          Tailwind's `prose` plugin doesn't always cascade justify to <p> without explicit override.
-          Also added [word-break:break-word] to prevent long words from breaking justify on mobile.
-        */}
-        <div className="prose prose-lg prose-slate max-w-none prose-p:leading-relaxed prose-p:text-gray-700">
+        <div className="prose prose-lg prose-slate max-w-none prose-p:leading-relaxed prose-p:text-slate-600">
           <div className="text-lg">
             {post.content
               .split(/\n\s*\n/)
@@ -128,7 +188,7 @@ function NewsDetail() {
               .map((para: string, i: number) => (
                 <p
                   key={i}
-                  className="mb-12"
+                  className="mb-8 last:mb-0"
                   style={{
                     textAlign: 'justify',
                     hyphens: 'auto',
@@ -143,7 +203,12 @@ function NewsDetail() {
             }
           </div>
         </div>
-      </div>
+
+        <div className="mt-14 pt-8 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <p className="text-slate-500 text-sm">Enjoyed this article? Share it with your network.</p>
+          <ShareButtons copied={copied} onShare={handleShare} />
+        </div>
+      </article>
     </main>
   );
 }
