@@ -506,9 +506,9 @@ function BAC() {
             <div>
               <SectionHeader
                 badge="Bac 2.0"
-                title="Technical personal "
+                title="Technical personnel "
                 accent="training"
-                description="Technical personal training section at abuja"
+                description="Highlights from the technical personnel training in Abuja, where participants gained hands-on experience with the project's digital resources and tools."
               />
             </div>
             {/* the gallery and content */}
